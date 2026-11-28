@@ -29,13 +29,13 @@
         "Enabled": false,
         "Modes": [
           {
-            "Name": "gamemode1",
+            "Name": "gamemode1", // name should always be unique 
             "Description": "nothing",
             "Maps": [], // array of strings that hold the names of the maps (optional for if you want different maps) 
             "GamemodePartyLimit": 3 // overrides default party limit only for this gamemode have it set to null for it to keep default limit
           },
           {
-            "Name": "gamemode1",
+            "Name": "gamemode2",
             "Description": "nothing",
             "Maps": [], // array of strings that hold the names of the maps (optional for if you want different maps) 
             "GamemodePartyLimit": 3 // overrides default party limit only for this gamemode have it set to null for it to keep default limit
