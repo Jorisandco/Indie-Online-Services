@@ -22,7 +22,28 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Indie_Online_Services_Back_End.Models.users", b =>
+            modelBuilder.Entity("Indie_Online_Services_Back_End.Models.Friends", b =>
+                {
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AddresseeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("RequesterId", "AddresseeId");
+
+                    b.HasIndex("AddresseeId", "Status");
+
+                    b.ToTable("friends", t =>
+                        {
+                            t.HasCheckConstraint("CK_Friendship_NotSelf", "\"RequesterId\" <> \"AddresseeId\"");
+                        });
+                });
+
+            modelBuilder.Entity("Indie_Online_Services_Back_End.Models.Users", b =>
                 {
                     b.Property<Guid>("user_id")
                         .ValueGeneratedOnAdd()
@@ -38,6 +59,32 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
                     b.HasKey("user_id");
 
                     b.ToTable("users");
+                });
+
+            modelBuilder.Entity("Indie_Online_Services_Back_End.Models.Friends", b =>
+                {
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Addressee")
+                        .WithMany("ReceivedFriendRequests")
+                        .HasForeignKey("AddresseeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Requester")
+                        .WithMany("SentFriendRequests")
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Addressee");
+
+                    b.Navigation("Requester");
+                });
+
+            modelBuilder.Entity("Indie_Online_Services_Back_End.Models.Users", b =>
+                {
+                    b.Navigation("ReceivedFriendRequests");
+
+                    b.Navigation("SentFriendRequests");
                 });
 #pragma warning restore 612, 618
         }

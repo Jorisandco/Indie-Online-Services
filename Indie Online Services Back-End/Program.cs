@@ -1,4 +1,5 @@
 using Indie_Online_Services_Back_End.Database;
+using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.Settings;
 using Microsoft.EntityFrameworkCore;
 
