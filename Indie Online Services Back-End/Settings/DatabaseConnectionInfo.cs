@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace Indie_Online_Services_Back_End.Models;
+namespace Indie_Online_Services_Back_End.Settings;
 
 public readonly struct DatabaseConnectionInfo()
 {

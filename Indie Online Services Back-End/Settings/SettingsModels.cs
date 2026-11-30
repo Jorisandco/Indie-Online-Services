@@ -1,4 +1,4 @@
-﻿namespace Indie_Online_Services_Back_End.Models.Settings
+﻿namespace Indie_Online_Services_Back_End.Settings
 {
     public sealed class GameSettingsRoot
     {

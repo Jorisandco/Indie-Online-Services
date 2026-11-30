@@ -1,36 +1,19 @@
-﻿using System;
-using System.IO;
-using System.Text.Json;
-using Indie_Online_Services_Back_End.Models;
+﻿using System.Text.Json;
 using Npgsql;
 
-namespace Indie_Online_Services_Back_End.Classes.Database
+namespace Indie_Online_Services_Back_End.Settings
 {
-    public class BaseDatabase
+    public class DatabaseConnectionStringCreator
     {
-        private DatabaseConnectionInfo? ConnectionInfo = null;
-        public NpgsqlConnection? connection;
-        protected string ConnectionString { get; private set; } = string.Empty;
-
-        public BaseDatabase()
+        public static string GetDatabaseConnetionString()
         {
-            LoadConfig();
-            connection = Connect();
-        }
+            DatabaseConnectionInfo? ConnectionInfo = null;
+            NpgsqlConnection? connection;
 
-        private NpgsqlConnection Connect() {
-            if (ConnectionString == string.Empty)
-                throw new Exception("No connection string set");
-
-            return new NpgsqlConnection(ConnectionString);
-        }
-
-        private void LoadConfig()
-        {
             string configPath = Path.Combine(AppContext.BaseDirectory, "config", "config.json");
 
             if (!File.Exists(configPath))
-                
+
                 throw new FileNotFoundException("Database config file not found.", configPath);
 
             string json = File.ReadAllText(configPath);
@@ -50,7 +33,7 @@ namespace Indie_Online_Services_Back_End.Classes.Database
                 Database = ConnectionInfo.Value.Database
             };
 
-            ConnectionString = builder.ConnectionString;
+            return builder.ConnectionString;
         }
     }
 }
