@@ -27,5 +27,5 @@ private:
 	UIndieOnlineServices_RequestClass* RequestHelper = nullptr;
 
 	// Temporary placeholder until login/registration sets this
-	FString CurrentUserId = TEXT("32fbf73e-c56c-4bf5-aec1-21283e55f8ec");
+	FString CurrentUserId = TEXT("874a5630-d4aa-4451-a84b-05ef79faeac7");
 };

@@ -18,7 +18,7 @@ void UFriendSubsystem::GetFriends()
 	}
 
 	FOnHttpRequestCompleted FriendsCallback;
-	const FString Endpoint = FString::Printf(TEXT("/api/FriendsList/get-friends-list/%s"), *UserId);
+	const FString Endpoint = FString::Printf(TEXT("/api/Friends/get-friends-list/%s"), *UserId);
 
 	FriendsCallback.BindUObject(this, &UFriendSubsystem::HandleFriendsResponse);
 
@@ -63,7 +63,7 @@ FUserInfoStruct UFriendSubsystem::ParseToUserData(const TSharedPtr<FJsonObject>&
 		return FriendInfo;
 	}
 
-	FriendObj->TryGetStringField(TEXT("userId"), FriendInfo.UserId); // adds id to entry 
+	FriendObj->TryGetStringField(TEXT("playerid"), FriendInfo.UserId); // adds id to entry 
 	FriendObj->TryGetStringField(TEXT("displayName"), FriendInfo.DisplayName); // adds name to entry
 	FriendObj->TryGetBoolField(TEXT("isOnline"), FriendInfo.IsOnline); // adds online status to entry
 
