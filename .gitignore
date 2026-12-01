@@ -1,2 +1,7 @@
-*/Binaries
-*/Intermediate
+Binaries
+Intermediate
+*/.vs
+*/bin
+*/obj
+config.json
+Game_configuration_settings.json
