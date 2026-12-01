@@ -3,12 +3,14 @@
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "IndieOnlineServicesSettings.h"
 #include "Structures/UserInfoStruct.h"
 
 // requests 
 void UFriendSubsystem::GetFriends()
 {
 	FString UserId;
+	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
 	UIndieOnlineServices_RequestClass* Helper = GetRequestHelper();
 
 	if (!Helper || !TryGetActiveUserId(UserId))
@@ -18,7 +20,7 @@ void UFriendSubsystem::GetFriends()
 	}
 
 	FOnHttpRequestCompleted FriendsCallback;
-	const FString Endpoint = FString::Printf(TEXT("/api/Friends/get-friends-list/%s"), *UserId);
+	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-list/%s"), *GameID  ,*UserId);
 
 	FriendsCallback.BindUObject(this, &UFriendSubsystem::HandleFriendsResponse);
 

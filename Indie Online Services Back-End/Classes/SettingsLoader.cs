@@ -1,6 +1,7 @@
 ﻿using Indie_Online_Services_Back_End.Settings;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace Indie_Online_Services_Back_End.Classes
@@ -55,7 +56,7 @@ namespace Indie_Online_Services_Back_End.Classes
                 }
 
                 string json = await File.ReadAllTextAsync(_filePath, cancellationToken);
-                var root = JsonSerializer.Deserialize<GameSettingsRoot>(json, jsonSerializerOptions);
+                GameSettingsRoot? root = JsonSerializer.Deserialize<GameSettingsRoot>(json, jsonSerializerOptions);
 
                 if (root is null || root.Games.Count == 0)
                 {
@@ -156,5 +157,11 @@ namespace Indie_Online_Services_Back_End.Classes
                 game.Gamechat.AllowedChannels = new List<string> { "all" };
             }
         }
+
+        public Task<bool> InitializeAsync(CancellationToken cancellationToken = default)
+            => LoadSettingsAsync(cancellationToken);
+
+        public Task<bool> ReloadAsync(CancellationToken cancellationToken = default)
+            => LoadSettingsAsync(cancellationToken);
     }
 }

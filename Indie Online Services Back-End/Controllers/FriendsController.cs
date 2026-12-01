@@ -1,4 +1,5 @@
-﻿using Indie_Online_Services_Back_End.Database;
+﻿using Indie_Online_Services_Back_End.Classes;
+using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModel;
 using Microsoft.AspNetCore.Mvc;
@@ -7,15 +8,23 @@ using Microsoft.EntityFrameworkCore;
 namespace Indie_Online_Services_Back_End.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/[controller]/{gameId}")]
 
-public class FriendsController(IndieOnlineServicesContext context) : ControllerBase
+public class FriendsController(IndieOnlineServicesContext context, SettingsLoader settingsLoader) : ControllerBase
 {
     [HttpGet("get-friends-list/{userid:guid}")]
-    public async Task<ActionResult<IEnumerable<FriendsListItem>>> GetFriendsList(Guid userid)
+    public async Task<ActionResult<IEnumerable<FriendsListItem>>> GetFriendsList(string gameId, Guid userid)
     {
+        if(!settingsLoader.TryGetGameSettings(gameId, out var gamesettings)) return NotFound(new { message = $"Game '{gameId}' not found or is disabled." });
+        if(!gamesettings.Friends.Enabled) return NotFound(new {message = "Friends are dissabled for this game"});
+
         if (userid == Guid.Empty) return BadRequest("user not logged in");
-        if (!await context.users.AnyAsync(u => u.user_id == userid)) return BadRequest("user does not exist");
+
+        Users user = await context.users
+            .FirstOrDefaultAsync(u => userid == u.user_id) ??
+            new Users() { user_id = Guid.Empty, display_name = "user not found", is_online = false };
+
+        if (user.user_id == Guid.Empty) return BadRequest("user does not exist");
 
         // get id's of friends
         List<Guid> friendIdList = await context.friends
@@ -28,10 +37,6 @@ public class FriendsController(IndieOnlineServicesContext context) : ControllerB
             .Where(u => friendIdList.Contains(u.user_id))
             .Select(u => new FriendsListItem(u.user_id, u.display_name, u.is_online))
             .ToListAsync();
-
-        Users user = await context.users
-            .FirstOrDefaultAsync(u => userid == u.user_id) ??
-            new Users() { user_id = Guid.Empty, display_name = "user not found", is_online = false };
 
         Console.WriteLine($"FriendList send to {user.display_name} Successfully");
 

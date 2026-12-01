@@ -23,6 +23,9 @@
         "ChannelsEnabled": false,
         "AllowedChannels": [ "all" ]
       },
+      "Friends": {
+        "Enabled": false
+      },
 
       // game modes are here for games that want to use them names and description will be callable objects that your game can call through the gamemodesubsystem
       "Gamemodes": {
