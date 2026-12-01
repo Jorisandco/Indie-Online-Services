@@ -1,15 +1,14 @@
 using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Database;
-using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.Settings;
+using Indie_Online_Services_Back_End;
 using Microsoft.EntityFrameworkCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContextPool<IndieOnlineServicesContext>(opt =>
-    opt.UseNpgsql(DatabaseConnectionStringCreator.GetDatabaseConnetionString()));
+builder.CreateDatabase();
 
-builder.Services.AddSingleton<SettingsLoader>(b =>
+builder.Services.AddSingleton(b =>
 {
     ILogger<SettingsLoader> logger = b.GetRequiredService<ILogger<SettingsLoader>>();
     IHostEnvironment env = b.GetRequiredService<IHostEnvironment>();
@@ -30,6 +29,8 @@ if (!loaded)
 {
     app.Logger.LogWarning("Application started without valid game settings loaded.");
 }
+
+app.MigrateDb();
 
 if (app.Environment.IsDevelopment())
 {
