@@ -1,8 +1,5 @@
 using Indie_Online_Services_Back_End.Classes;
-using Indie_Online_Services_Back_End.Database;
-using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End;
-using Microsoft.EntityFrameworkCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
