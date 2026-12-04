@@ -15,6 +15,8 @@ builder.Services.AddSingleton(b =>
     return new SettingsLoader(fileLocation ,logger);
 });
 
+builder.Services.AddSingleton(b => new WebsocketClass());
+
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
