@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Websockets</title>
+    <style>
+        .notify{
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="messagecontainer"></div>
+</body>
+
+<script>
+    const playerMessage = {
+        playerId: "50495adf-7bcc-4499-9731-bb6dc3936165",
+        messageData: "The Message"
+    }
+    const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerMessage.playerId}`)
+    socket.addEventListener("open", (event) => {
+        console.log(event);
+
+
+
+        setInterval(() => {
+            socket.send(JSON.stringify(playerMessage))
+        }, 2000)
+    })
+
+    socket.addEventListener("message", (event) => {
+        const messageData = JSON.parse(event.data)
+        console.log(messageData);
+
+        if (messageData.Type == 0) {
+            document.getElementById("messagecontainer").innerHTML += `<div>${messageData.MessageData}</div>`
+        }
+        else if (messageData.Type == 1)
+            switch (messageData.Function){
+                case 1: 
+                    console.log(`ChatNotify ${messageData.MessageData}`);
+                    document.getElementById("messagecontainer").innerHTML += `<div class="notify">${messageData.MessageData}</div>`
+
+                    break;
+                case 2:
+                    console.log(`FriendRequest ${messageData.MessageData}`);
+                    break;
+                case 3:
+                    console.log(`N_PartyInvite ${messageData.MessageData}`);
+                    break;
+                default:
+                    console.error("no correct type");
+                    break;
+                    
+
+                
+            }
+
+    })
+
+</script>
+
+</html>

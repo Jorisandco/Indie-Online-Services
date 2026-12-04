@@ -1,5 +1,6 @@
 using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End;
+using Indie_Online_Services_Back_End.WebSocketStructure;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,8 @@ builder.Services.AddOpenApi();
 WebApplication app = builder.Build();
 
 SettingsLoader settingsLoader = app.Services.GetRequiredService<SettingsLoader>();
+WebsocketClass webclass = app.Services.GetRequiredService<WebsocketClass>();
+
 bool loaded = await settingsLoader.InitializeAsync();
 if (!loaded)
 {
@@ -29,10 +32,13 @@ if (!loaded)
 
 app.MigrateDb();
 
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+app.UseWebSockets(new() { KeepAliveInterval = TimeSpan.FromSeconds(30) });
 
 app.UseHttpsRedirection();
 

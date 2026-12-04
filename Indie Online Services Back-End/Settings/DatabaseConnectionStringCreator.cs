@@ -8,7 +8,6 @@ namespace Indie_Online_Services_Back_End.Settings
         public static string GetDatabaseConnetionString()
         {
             DatabaseConnectionInfo? ConnectionInfo = null;
-            NpgsqlConnection? connection;
 
             string configPath = Path.Combine(AppContext.BaseDirectory, "config", "config.json");
 

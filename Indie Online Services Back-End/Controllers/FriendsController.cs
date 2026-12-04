@@ -2,6 +2,7 @@
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModel;
+using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +11,7 @@ namespace Indie_Online_Services_Back_End.Controllers;
 [ApiController]
 [Route("api/[controller]/{gameId}")]
 
-public class FriendsController(IndieOnlineServicesContext context, SettingsLoader settingsLoader) : ControllerBase
+public class FriendsController(IndieOnlineServicesContext context, SettingsLoader settingsLoader, WebsocketClass webclass) : ControllerBase
 {
     [HttpGet("get-friends-list/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<FriendsListItem>>> GetFriendsList(string gameId, Guid userid)
