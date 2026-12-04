@@ -36,19 +36,35 @@ namespace Indie_Online_Services_Back_End.Controllers
         public async Task Get([FromRoute] string gameid, Guid userId)
         //public async Task Get()
         {
-            if (!_settingsLoader.TryGetGameSettings(gameid, out GameSpecificSettings settings)) { return; }
+            if (!_settingsLoader.TryGetGameSettings(gameid, out GameSpecificSettings settings))
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
 
-           string? displayname = await context.users
+            if (userId == Guid.Empty)
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            string? displayName = await context.users
                 .AsNoTracking()
                 .Where(u => u.user_id == userId)
                 .Select(u => u.display_name)
                 .FirstOrDefaultAsync();
 
-            if (displayname == null) { return; }
+            if (displayName is null)
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return;
+            }
 
-            byte[] buffer = new byte[1024 * 4];
+            int bufferSize = Math.Max(1024, settings.Networking.MaxWebSocketMessageBytes);
+            byte[] buffer = new byte[bufferSize];
+
             WebSocket webSocket = await HttpContext.WebSockets.AcceptWebSocketAsync();
-            webclass.addConnection(webSocket, userId, displayname);
+            webclass.addConnection(Guid.Empty, Guid.Empty, webSocket, userId, displayName, "all" ,buffer);
 
             try
             {
@@ -59,14 +75,12 @@ namespace Indie_Online_Services_Back_End.Controllers
                     {
                         try
                         {
-                            IndieWebsocketContext ChatMessage = webclass.GetTranslation(Encoding.UTF8.GetString(buffer, 0, result.Count));
+                            IndieWebsocketContext ChatMessage = webclass.GetTextMessageTranslation(Encoding.UTF8.GetString(buffer, 0, result.Count), settings);
                             _logger.LogInformation("Received from {GameId}: {Message}", gameid, ChatMessage.MessageData);
-                            byte[] Package = webclass.PackageMessage(ChatMessage.Type, ChatMessage.Function, ChatMessage.MessageData);
 
-                            foreach (WebSocketModel c in webclass.GetConnections())
-                            {
-                                await c.connection.SendAsync(new(Package, 0, Package.Length), result.MessageType, result.EndOfMessage, CancellationToken.None);
-                            }
+                            webclass.SetChannel(userId ,ChatMessage.currentChannel);
+
+                            await webclass.HandleMessage(ChatMessage, result, settings);
                         }
                         catch (Exception ex)
                         {
