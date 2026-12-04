@@ -1,6 +1,8 @@
-﻿using Indie_Online_Services_Back_End.Database;
+﻿using Indie_Online_Services_Back_End.Classes;
+using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.Settings;
+using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace Indie_Online_Services_Back_End
@@ -12,6 +14,43 @@ namespace Indie_Online_Services_Back_End
             using IServiceScope scope = app.Services.CreateScope();
             IndieOnlineServicesContext context = scope.ServiceProvider.GetRequiredService<IndieOnlineServicesContext>();
             context.Database.Migrate();
+        }
+
+        public static async void CreateSettingloaderObject(this WebApplication app)
+        {
+            SettingsLoader settingsLoader = app.Services.GetRequiredService<SettingsLoader>();
+
+            bool loaded = await settingsLoader.InitializeAsync();
+            if (!loaded)
+            {
+                app.Logger.LogWarning("Application started without valid game settings loaded.");
+            }
+        }
+
+        public static void CreateWebSocketClassObject(this WebApplication app)
+        {
+            WebsocketClass webclass = app.Services.GetRequiredService<WebsocketClass>();
+        }
+
+        public static void LoadGameSettings(this WebApplicationBuilder builder)
+        {
+            builder.Services.AddSingleton(b =>
+            {
+                ILogger<SettingsLoader> logger = b.GetRequiredService<ILogger<SettingsLoader>>();
+                IHostEnvironment env = b.GetRequiredService<IHostEnvironment>();
+                string fileLocation = env.ContentRootPath + "/config/Game_configuration_settings.json";
+
+                return new SettingsLoader(fileLocation, logger);
+            });
+        }
+
+        public static void CreateWebSocketClass(this WebApplicationBuilder builder)
+        {
+            builder.Services.AddSingleton(b => {
+                ILogger<WebsocketClass> logger = b.GetRequiredService<ILogger<WebsocketClass>>();
+
+                return new WebsocketClass(logger);
+            });
         }
 
         public static void CreateDatabase(this WebApplicationBuilder builder)
