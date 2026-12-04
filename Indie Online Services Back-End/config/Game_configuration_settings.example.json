@@ -21,7 +21,7 @@
       "Gamechat": {
         "Enabled": false,
         "ChannelsEnabled": false,
-        "AllowedChannels": [ "all" ]
+        "AllowedChannels": [ "all" ] // all existing channels : [ "all", "party", "dirrectmessage", "team" ]
       },
       "Friends": {
         "Enabled": false
