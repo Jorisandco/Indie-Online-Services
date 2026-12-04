@@ -15,7 +15,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 
 
         public void addConnection(Guid PartyId, Guid GameID, WebSocket _connection, Guid playerId, string _displayname, string _currentChannel, byte[] _buffer) {
-            _connections.Add(new WebSocketModel(GameID, PartyId, playerId) { displayName = _displayname, currentChannel = _currentChannel, connection = _connection, buffer = _buffer });
+            _connections.Add(new WebSocketModel(GameID, PartyId, playerId, Guid.Empty) { displayName = _displayname, currentChannel = _currentChannel, connection = _connection, buffer = _buffer});
         }
 
         public void removeConnection(WebSocket connection) {
@@ -98,7 +98,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
 
             string message = $"{sender.displayName} Send you a friend Request";
-            IndieWebsocketContext FriendRequestContext = new() { MessageData = message, Function = MessageFunction.N_FriendRequest, Type = MessageType.Notification, currentChannel = DefaultChannel };
+            IndieWebsocketContext FriendRequestContext = new() { MessageData = message, Function = MessageFunction.N_FriendRequest, Type = MessageType.Notification, currentChannel = notifyChannel };
 
             byte[] package = PackageMessage(FriendRequestContext);
 
@@ -128,12 +128,66 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        public async Task<bool> HandleMessage(IndieWebsocketContext Message, WebSocketReceiveResult result, GameSpecificSettings settings)
+        public async Task<bool> HandleMessage(IndieWebsocketContext Message, WebSocketReceiveResult result, GameSpecificSettings settings, Guid userId)
         {
             List<string> channels = settings.Gamechat.AllowedChannels;
+            WebSocketModel? userConnection = _connections.Find(c => c.playerId == userId);
+            List<WebSocketModel> IntendedRecievers = _connections.FindAll(c => c.SessionId == userConnection.SessionId).ToList();
+
+            if (userConnection is null) { return false; }
+            
+
+            if (channels.Count == 1)
+            {
+                byte[] package = PackageMessage(new() { currentChannel = DefaultChannel, MessageData = Message.MessageData, Function = MessageFunction.None, PartyId = Guid.Empty, SessionId = userConnection.SessionId, Type = MessageType.ChatMessage }); // replace session Id 
+
+                return await send(package, IntendedRecievers, result);
+            }
+
+            if(channels.FindIndex(c => c == userConnection.currentChannel) == -1) { return false; }
+
+            bool success = false;
+            switch (userConnection.currentChannel)
+            {
+                case "all":
+                    string messageAll = $"(all) {Message.MessageData}";
+
+                    byte[] package = PackageMessage(new() { currentChannel = DefaultChannel, MessageData = messageAll, Function = MessageFunction.None, PartyId = Guid.Empty, SessionId = userConnection.SessionId, Type = MessageType.ChatMessage }); // replace session Id 
+
+                    success = await send(package, IntendedRecievers, result);
+                    break;
+                case "party":
+                    string messageParty = $"(party) {Message.MessageData}";
+                    List<WebSocketModel> IntendedRecieversParty = _connections.FindAll(ir => ir.PartyId == userConnection.PartyId).ToList();
+
+                   byte[] packageParty = PackageMessage(new() { currentChannel = userConnection.currentChannel, MessageData = messageParty, Function = MessageFunction.None, PartyId = userConnection.PartyId, SessionId = userConnection.SessionId, Type = MessageType.ChatMessage });
+
+                    success = await send(packageParty, IntendedRecieversParty, result);
+                    break;
+                case "team":
+                    List<WebSocketModel> IntendedRecieversTeam = IntendedRecievers.FindAll(ir => ir.team == userConnection.team).ToList();
+
+                    byte[] packageTeam = PackageMessage(new() { currentChannel = userConnection.currentChannel, MessageData = Message.MessageData, Function = MessageFunction.None, PartyId = userConnection.PartyId, SessionId = userConnection.SessionId, Type = MessageType.ChatMessage });
+
+                    success = await send(packageTeam, IntendedRecieversTeam, result);
+                    break;
+                case "dirrectmessage":
+                    string messagedm = $"(dm) {Message.MessageData}";
+
+                    //List<WebSocketModel> IntendedRecieversdm = _connections.FindAll(ir => ir.RecieverId == userConnection.team).ToList();
+
+                    //byte[] packagedm = PackageMessage(new() { currentChannel = userConnection.currentChannel, MessageData = Message.MessageData, Function = MessageFunction.None, PartyId = userConnection.PartyId, SessionId = userConnection.SessionId, Type = MessageType.ChatMessage });
+
+                    //success = await send(packagedm, IntendedRecieversdm, result);
+
+                    break;
+                default:
+                    return false;
+            }
 
 
-            return true;
+
+            return success;
         }
 
         private async Task<bool> send(byte[] Package, List<WebSocketModel> IntendedConnections, WebSocketReceiveResult result)

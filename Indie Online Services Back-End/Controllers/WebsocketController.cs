@@ -78,9 +78,9 @@ namespace Indie_Online_Services_Back_End.Controllers
                             IndieWebsocketContext ChatMessage = webclass.GetTextMessageTranslation(Encoding.UTF8.GetString(buffer, 0, result.Count), settings);
                             _logger.LogInformation("Received from {GameId}: {Message}", gameid, ChatMessage.MessageData);
 
-                            webclass.SetChannel(userId ,ChatMessage.currentChannel);
+                            webclass.SetChannel(userId, ChatMessage.currentChannel);
 
-                            await webclass.HandleMessage(ChatMessage, result, settings);
+                            await webclass.HandleMessage(ChatMessage, result, settings, userId);
                         }
                         catch (Exception ex)
                         {
