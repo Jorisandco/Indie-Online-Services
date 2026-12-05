@@ -17,17 +17,18 @@
 </body>
 
 <script>
-    const playerMessage = {
-        playerId: "50495adf-7bcc-4499-9731-bb6dc3936165",
+    const playerId = "50495adf-7bcc-4499-9731-bb6dc3936165"
+
+    let playerMessage = {
+        currentChannel: "all",
+        RecieverId: "",
         messageData: "The Message"
     }
-    const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerMessage.playerId}`)
+    const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerId}`)
     socket.addEventListener("open", (event) => {
         console.log(event);
 
-        // setInterval(() => {
-        //     socket.send(JSON.stringify(playerMessage))
-        // }, 2000)
+        socket.send(JSON.stringify(playerMessage))
     })
 
     socket.addEventListener("message", (event) => {
