@@ -1,17 +1,11 @@
-﻿using System;
-using System.Net;
-using System.Net.WebSockets;
+﻿using System.Net.WebSockets;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
-using Indie_Online_Services_Back_End.WebSocketStructure.websocketModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace Indie_Online_Services_Back_End.Controllers
 {
@@ -68,30 +62,78 @@ namespace Indie_Online_Services_Back_End.Controllers
 
             try
             {
-                WebSocketReceiveResult result = await webSocket.ReceiveAsync(new(buffer), CancellationToken.None);
-                while (!result.CloseStatus.HasValue)
+                CancellationToken ct = HttpContext.RequestAborted;
+                WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+
+                while (!result.CloseStatus.HasValue && result.MessageType != WebSocketMessageType.Close)
                 {
                     if (result.MessageType == WebSocketMessageType.Text)
                     {
+                        string fullText;
+                        if (result.EndOfMessage)
+                        {
+                            fullText = Encoding.UTF8.GetString(buffer, 0, result.Count);
+                        }
+                        else
+                        {
+                            using var ms = new MemoryStream();
+                            ms.Write(buffer, 0, result.Count);
+
+                            while (!result.EndOfMessage && !result.CloseStatus.HasValue && result.MessageType != WebSocketMessageType.Close)
+                            {
+                                if (ms.Length > bufferSize)
+                                {
+                                    throw new InvalidOperationException("WebSocket message exceeded maximum allowed size.");
+                                }
+
+                                result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+                                ms.Write(buffer, 0, result.Count);
+                            }
+
+                            if (result.CloseStatus.HasValue || result.MessageType == WebSocketMessageType.Close)
+                            {
+                                break;
+                            }
+
+                            if (ms.Length > bufferSize)
+                            {
+                                throw new InvalidOperationException("WebSocket message exceeded maximum allowed size.");
+                            }
+
+                            fullText = Encoding.UTF8.GetString(ms.ToArray());
+                        }
+
                         try
                         {
-                            IndieWebsocketContext ChatMessage = webclass.GetTextMessageTranslation(Encoding.UTF8.GetString(buffer, 0, result.Count), settings);
-                            _logger.LogInformation("Received from {GameId}: {Message}", gameid, ChatMessage.MessageData);
+                            IndieWebsocketContext chatMessage = webclass.GetTextMessageTranslation(fullText, settings, userId);
+                            _logger.LogInformation("Received from {GameId}: {Message}", gameid, chatMessage.MessageData);
 
-                            webclass.SetChannel(userId, ChatMessage.currentChannel);
+                            webclass.SetChannel(userId, chatMessage.currentChannel);
+                            webclass.SetRecieverId(userId, chatMessage.RecieverId);
 
-                            await webclass.HandleMessage(ChatMessage, result, settings, userId);
+                            await webclass.HandleMessage(chatMessage, result, settings, userId);
                         }
                         catch (Exception ex)
                         {
-                            _logger.LogWarning(ex.Message);
+                            _logger.LogWarning(ex, "Error processing WebSocket message for user {UserId}.", userId);
                         }
                     }
 
-                    result = await webSocket.ReceiveAsync(new(buffer), CancellationToken.None);
+                    result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
                 }
 
-                await webSocket.CloseAsync(result.CloseStatus.Value, result.CloseStatusDescription, CancellationToken.None);
+                if (webSocket.State == WebSocketState.CloseReceived)
+                {
+                    WebSocketCloseStatus closeStatus = result.CloseStatus ?? WebSocketCloseStatus.NormalClosure;
+                    await webSocket.CloseAsync(
+                        closeStatus,
+                        result.CloseStatusDescription,
+                        CancellationToken.None);
+                }
+            }
+            catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                _logger.LogDebug("WebSocket connection aborted for user {UserId} in game {GameId}.", userId, gameid);
             }
             finally
             {

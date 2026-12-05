@@ -14,6 +14,9 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure.websocketModel
         public required WebSocket connection; // always required
         public required byte[] buffer; // idk might remove
 
+        public SemaphoreSlim SendLock { get; } = new(1, 1);
+        private bool _disposed;
+
         public WebSocketModel(Guid _sessionId, Guid _partyId, Guid _playerId, Guid? recieverId)
         {
             SessionId = _sessionId;
@@ -21,5 +24,18 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure.websocketModel
             playerId = _playerId;
             RecieverId = recieverId;
         }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            SendLock.Dispose();
+        }
+
+        public bool IsDisposed => _disposed;
     };
 }
