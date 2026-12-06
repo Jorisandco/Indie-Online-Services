@@ -3,6 +3,7 @@
 #include "Structures/WebSocketStructure.h"
 #include "WebSocketsModule.h"
 #include "IndieOnlineServicesSettings.h"
+#include "JsonUtilities.h"
 #include "Modules/ModuleManager.h"
 
 FString UWebSocketSubSystem::GetWebSocketAdress() {
@@ -15,7 +16,21 @@ FString UWebSocketSubSystem::GetWebSocketAdress() {
 	ConnectionStringAdress.RemoveFromStart(TEXT("https://"), ESearchCase::IgnoreCase);
 	ConnectionStringAdress.RemoveFromStart(TEXT("http://"), ESearchCase::IgnoreCase);
 
-	return FString::Printf(TEXT("ws://%s/%s/%s"), *ConnectionStringAdress, *GameId, *PlayerId);
+	return FString::Printf(TEXT("ws://%s/ws/%s/%s"), *ConnectionStringAdress, *GameId, *PlayerId);
+}
+
+void UWebSocketSubSystem::SendChatMessage(const FWebSocketStructure& message) {
+	if (!WebSocket.IsValid()) return;
+	if (!WebSocket->IsConnected()) return;
+
+	FString JsonString;
+	if (!FJsonObjectConverter::UStructToJsonObjectString(message, JsonString))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Failed to serialize FWebSocketStructure to JSON."));
+		return;
+	}
+
+	WebSocket->Send(JsonString);
 }
 
 void UWebSocketSubSystem::Connect() {
@@ -83,9 +98,18 @@ void UWebSocketSubSystem::Connect() {
 }
 
 void UWebSocketSubSystem::Disconnect() {
+	if (!WebSocket.IsValid())
+	{
+		return;
+	}
 
+	if (WebSocket->IsConnected())
+	{
+		WebSocket->Close(1000, TEXT("Client disconnecting"));
+	}
+
+	WebSocket.Reset();
 }
-
 
 // ConnectionHandlers
 
@@ -191,4 +215,12 @@ bool UWebSocketSubSystem::TryGetActiveUserId(FString& OutUserId) const
 	}
 
 	return true;
+}
+
+
+
+void UWebSocketSubSystem::Deinitialize()
+{
+	Disconnect();
+	Super::Deinitialize();
 }

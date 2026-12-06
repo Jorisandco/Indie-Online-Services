@@ -11,14 +11,14 @@ struct FWebSocketStructure
 {
 	GENERATED_BODY()
 
-	UPROPERTY(BlueprintReadOnly, Category = "Websocket | Data")
+	UPROPERTY(BlueprintReadWrite, Category = "Websocket | Data")
 	FString currentChannel;
-	UPROPERTY(BlueprintReadOnly, Category = "Websocket | Data")
+	UPROPERTY(BlueprintReadWrite, Category = "Websocket | Data")
 	FString RecieverId;
-	UPROPERTY(BlueprintReadOnly, Category = "Websocket | Data")
+	UPROPERTY(BlueprintReadWrite, Category = "Websocket | Data")
 	EWebSocketType Type;
-	UPROPERTY(BlueprintReadOnly, Category = "Websocket | Data")
+	UPROPERTY(BlueprintReadWrite, Category = "Websocket | Data")
 	EWebSocketFunction Function;
-	UPROPERTY(BlueprintReadOnly, Category = "Websocket | Data")
+	UPROPERTY(BlueprintReadWrite, Category = "Websocket | Data")
 	FString MessageData;
 };

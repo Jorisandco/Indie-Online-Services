@@ -20,6 +20,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Websockets | Connection")
 	void Disconnect();
 
+	UFUNCTION(BlueprintCallable, Category = "Websockets | Connection")
+	void SendChatMessage(const FWebSocketStructure& message);
+
+	virtual void Deinitialize() override;
+
 	//delegates 
 	UPROPERTY(BlueprintAssignable, Category = "Websockets | Messages")
 	FOnWebSocketMessage OnMessage;
