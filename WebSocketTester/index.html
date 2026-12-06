@@ -17,7 +17,7 @@
 </body>
 
 <script>
-    let playerId = "8a945d01-4d55-4751-9150-47b310ba054a"
+    let playerId = "bf0390a8-80f9-4e72-8f98-119b13faf43a"
 
     let playerMessage = {
         currentChannel: "all",
@@ -25,7 +25,7 @@
         messageData: "The Message"
     }
 
-    const socket = new WebSocket(`ws://localhost:5000/ws/TheGreatTestGame/${playerId}`)
+    const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerId}`)
     socket.addEventListener("open", (event) => {
         console.log(event);
 

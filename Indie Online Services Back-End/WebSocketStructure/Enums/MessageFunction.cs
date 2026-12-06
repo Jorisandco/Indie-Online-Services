@@ -6,6 +6,7 @@
         N_ChatNotification = 1,
         N_FriendRequest = 2,
         N_PartyInvite = 3,
-
+        N_Offline = 4,
+        N_Online = 5,
     }
 }

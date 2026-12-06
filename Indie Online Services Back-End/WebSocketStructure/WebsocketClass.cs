@@ -1,9 +1,12 @@
-﻿using System.Net.WebSockets;
-using System.Text;
-using System.Text.Json;
+﻿using Indie_Online_Services_Back_End.Database;
+using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
 using Indie_Online_Services_Back_End.WebSocketStructure.websocketModel;
+using Microsoft.EntityFrameworkCore;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
 
 namespace Indie_Online_Services_Back_End.WebSocketStructure
 {
@@ -14,7 +17,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
         private readonly string DefaultChannel = "all";
         private readonly object _lock = new();
 
-        public void addConnection(
+        public PresenceTransition addConnection(
             Guid PartyId,
             Guid GameID,
             WebSocket _connection,
@@ -23,38 +26,90 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             string _currentChannel,
             byte[] _buffer)
         {
-            var model = new WebSocketModel(GameID, PartyId, playerId, Guid.Empty)
-            {
-                displayName = _displayname,
-                currentChannel = _currentChannel,
-                connection = _connection,
-                buffer = _buffer
-            };
-
             lock (_lock)
             {
+                int previousCount = _connections.Count(c => c.playerId == playerId && !c.IsDisposed);
+
+                var model = new WebSocketModel(GameID, PartyId, playerId, null)
+                {
+                    displayName = _displayname,
+                    currentChannel = _currentChannel,
+                    connection = _connection,
+                    buffer = _buffer
+                };
+
                 _connections.Add(model);
+
+                int currentCount = _connections.Count(c => c.playerId == playerId && !c.IsDisposed);
+
+                return (previousCount == 0 && currentCount > 0)
+                    ? PresenceTransition.WentOnline
+                    : PresenceTransition.None;
             }
         }
 
-        public bool removeConnection(WebSocket connection)
+        public async Task NotifyFriends(IndieOnlineServicesContext context, Guid userId, MessageFunction function)
         {
-            WebSocketModel? connectionToDelete;
+            if (function != MessageFunction.N_Offline && function != MessageFunction.N_Online) {
+                _logger.LogWarning("NotifyFriends function can only take MessageFunction.N_Offline or MessageFunction.N_Online other message functions aren't allowed");
+                return;
+            }
+
+            string userName = await context.users
+                    .AsNoTracking()
+                    .Where(u => u.user_id == userId)
+                    .Select(u => u.display_name)
+                    .FirstOrDefaultAsync() ?? string.Empty;
+
+            List<Guid> friends = await context.friends
+                .AsNoTracking()
+                .Where(f => (f.AddresseeId == userId || f.RequesterId == userId) && f.Status == FriendshipStatus.accepted)
+                .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
+                .Distinct()
+                .ToListAsync();
+
+            List<WebSocketModel> friendConnections = new List<WebSocketModel>();
+            lock (_lock)
+            {
+                foreach (Guid friendId in friends)
+                {
+
+                    WebSocketModel? connection = _connections.Find(c => c.playerId == friendId);
+                    if (connection == null) continue;
+
+                    friendConnections.Add(connection);
+                }
+            }
+            string message = function == MessageFunction.N_Online ? $"{userName} is now online" : $"{userName} has gone offline";
+            byte[] package = PackageMessage(new() { currentChannel = notifyChannel, Function = function, Type = MessageType.Notification, MessageData = message });
+
+            await send(package, friendConnections);
+        }
+
+        public PresenceTransition removeConnection(WebSocket webSocket)
+        {
+            Guid? affectedUserId = null;
+            int remainingCount = 0;
 
             lock (_lock)
             {
-                connectionToDelete = _connections.Find(c => c.connection == connection);
-                if (connectionToDelete is null)
+                WebSocketModel? Connection = _connections.Find(c => ReferenceEquals(c.connection, webSocket));
+                if (Connection is null)
                 {
                     _logger.LogDebug("WebSocket connection was already removed.");
-                    return false;
+                    return PresenceTransition.None;
                 }
 
-                _connections.Remove(connectionToDelete);
+                affectedUserId = Connection.playerId;
+                Connection.Dispose();
+                _connections.Remove(Connection);
+
+                remainingCount = _connections.Count(c => c.playerId == affectedUserId.Value && !c.IsDisposed);
             }
 
-            connectionToDelete.Dispose();
-            return true;
+            return remainingCount == 0
+                ? PresenceTransition.WentOffline
+                : PresenceTransition.None;
         }
 
         public List<WebSocketModel> GetConnections()
@@ -204,7 +259,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        public async Task<bool> HandleMessage(IndieWebsocketContext Message, WebSocketReceiveResult result, GameSpecificSettings settings, Guid userId)
+        public async Task<bool> HandleMessage(IndieWebsocketContext Message, GameSpecificSettings settings, Guid userId)
         {
             List<string> channels = settings.Gamechat.AllowedChannels;
             WebSocketModel? userConnection;
@@ -231,7 +286,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                     Type = MessageType.ChatMessage
                 });
 
-                return await send(package, intendedReceivers, result);
+                return await send(package, intendedReceivers);
             }
 
             if (channels.FindIndex(c => c == userConnection.currentChannel) == -1)
@@ -252,7 +307,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                         Type = MessageType.ChatMessage
                     });
 
-                    success = await send(packageAll, intendedReceivers, result);
+                    success = await send(packageAll, intendedReceivers);
                     _logger.LogInformation("AllChat sent: {Success}", success);
                     break;
 
@@ -274,7 +329,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                         Type = MessageType.ChatMessage
                     });
 
-                    success = await send(packageParty, intendedReceiversParty, result);
+                    success = await send(packageParty, intendedReceiversParty);
                     _logger.LogInformation("Party message sent: {Success}", success);
                     break;
 
@@ -291,7 +346,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                         Type = MessageType.ChatMessage
                     });
 
-                    success = await send(packageTeam, intendedReceiversTeam, result);
+                    success = await send(packageTeam, intendedReceiversTeam);
                     _logger.LogInformation("Team message sent: {Success}", success);
                     break;
 
@@ -318,7 +373,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                         Type = MessageType.ChatMessage
                     });
 
-                    success = await send(packagedm, intendedReceiversDm, result);
+                    success = await send(packagedm, intendedReceiversDm);
                     _logger.LogInformation("DM sent: {Success}", success);
                     break;
 
@@ -329,7 +384,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             return success;
         }
 
-        private async Task<bool> send(byte[] Package, List<WebSocketModel> IntendedConnections, WebSocketReceiveResult result)
+        private async Task<bool> send(byte[] Package, List<WebSocketModel> IntendedConnections)
         {
             bool allSucceeded = true;
 

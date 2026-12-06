@@ -2,6 +2,7 @@
 using System.Text;
 using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Database;
+using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.AspNetCore.Mvc;
@@ -58,7 +59,17 @@ namespace Indie_Online_Services_Back_End.Controllers
             byte[] buffer = new byte[bufferSize];
 
             WebSocket webSocket = await HttpContext.WebSockets.AcceptWebSocketAsync();
-            webclass.addConnection(Guid.Empty, Guid.Empty, webSocket, userId, displayName, "all" ,buffer);
+            PresenceTransition joinTransition = webclass.addConnection(
+                Guid.Empty, Guid.Empty, webSocket, userId, displayName, "all", buffer);
+
+            if (joinTransition == PresenceTransition.WentOnline)
+            {
+                await context.users
+                    .Where(u => u.user_id == userId)
+                    .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, true));
+
+                await webclass.NotifyFriends(context, userId, MessageFunction.N_Online);
+            }
 
             try
             {
@@ -111,7 +122,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                             webclass.SetChannel(userId, chatMessage.currentChannel);
                             webclass.SetRecieverId(userId, chatMessage.RecieverId);
 
-                            await webclass.HandleMessage(chatMessage, result, settings, userId);
+                            await webclass.HandleMessage(chatMessage, settings, userId);
                         }
                         catch (Exception ex)
                         {
@@ -137,7 +148,17 @@ namespace Indie_Online_Services_Back_End.Controllers
             }
             finally
             {
-                webclass.removeConnection(webSocket);
+                PresenceTransition leaveTransition = webclass.removeConnection(webSocket);
+
+                if (leaveTransition == PresenceTransition.WentOffline)
+                {
+                    await context.users
+                        .Where(u => u.user_id == userId)
+                        .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, false));
+
+                    await webclass.NotifyFriends(context, userId, MessageFunction.N_Offline);
+                }
+
                 webSocket.Dispose();
             }
         }
