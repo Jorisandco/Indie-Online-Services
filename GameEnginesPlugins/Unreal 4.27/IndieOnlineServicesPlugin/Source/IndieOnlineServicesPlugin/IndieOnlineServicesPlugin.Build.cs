@@ -19,7 +19,8 @@ public class IndieOnlineServicesPlugin : ModuleRules
             "OnlineSubsystem",
             "HTTP",
             "Json",
-            "JsonUtilities"
+            "JsonUtilities",
+            "WebSockets"
         });
     }
 }

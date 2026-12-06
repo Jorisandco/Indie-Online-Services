@@ -1,0 +1,91 @@
+﻿using Indie_Online_Services_Back_End.Classes;
+using Indie_Online_Services_Back_End.Database;
+using Indie_Online_Services_Back_End.Models;
+using Indie_Online_Services_Back_End.Settings;
+using Indie_Online_Services_Back_End.WebSocketStructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace Indie_Online_Services_Back_End
+{
+    public static class DataExtensions
+    {
+        public static void MigrateDb(this WebApplication app)
+        {
+            using IServiceScope scope = app.Services.CreateScope();
+            IndieOnlineServicesContext context = scope.ServiceProvider.GetRequiredService<IndieOnlineServicesContext>();
+            context.Database.Migrate();
+        }
+
+        public static async void CreateSettingloaderObject(this WebApplication app)
+        {
+            SettingsLoader settingsLoader = app.Services.GetRequiredService<SettingsLoader>();
+
+            bool loaded = await settingsLoader.InitializeAsync();
+            if (!loaded)
+            {
+                app.Logger.LogWarning("Application started without valid game settings loaded.");
+            }
+        }
+
+        public static void CreateWebSocketClassObject(this WebApplication app)
+        {
+            WebsocketClass webclass = app.Services.GetRequiredService<WebsocketClass>();
+        }
+
+        public static void LoadGameSettings(this WebApplicationBuilder builder)
+        {
+            builder.Services.AddSingleton(b =>
+            {
+                ILogger<SettingsLoader> logger = b.GetRequiredService<ILogger<SettingsLoader>>();
+                IHostEnvironment env = b.GetRequiredService<IHostEnvironment>();
+                string fileLocation = env.ContentRootPath + "/config/Game_configuration_settings.json";
+
+                return new SettingsLoader(fileLocation, logger);
+            });
+        }
+
+        public static void CreateWebSocketClass(this WebApplicationBuilder builder)
+        {
+            builder.Services.AddSingleton(b => {
+                ILogger<WebsocketClass> logger = b.GetRequiredService<ILogger<WebsocketClass>>();
+
+                return new WebsocketClass(logger);
+            });
+        }
+
+        public static void CreateDatabase(this WebApplicationBuilder builder)
+        {
+            builder.Services.AddDbContextPool<IndieOnlineServicesContext>(opt =>
+            opt.UseNpgsql(DatabaseConnectionStringCreator.GetDatabaseConnetionString()).UseSeeding((context, _) =>
+                {
+                    if (builder.Environment.IsDevelopment())
+                    {
+
+                        var db = (IndieOnlineServicesContext)context;
+
+                        if (!db.users.Any())
+                        {
+                            List<Users> TestUsers = [
+                                    new Users() { user_id= Guid.NewGuid(), display_name = "JorisandCo", is_online = false },
+                                new Users() { user_id= Guid.NewGuid(), display_name = "Morgumeow", is_online = false },
+                                new Users() { user_id= Guid.NewGuid(), display_name = "Hank", is_online = false }
+                             ];
+
+                            List<Friends> Testfriends = [
+                                    new Friends() {RequesterId = TestUsers[1].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.pending },
+                                new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.Blocked },
+                                new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[1].user_id, Status = FriendshipStatus.accepted },
+                         ];
+
+
+                            db.users.AddRange(TestUsers);
+                            db.friends.AddRange(Testfriends);
+
+                            db.SaveChanges();
+                        }
+                    }
+                })
+            );
+        }
+    }
+}
