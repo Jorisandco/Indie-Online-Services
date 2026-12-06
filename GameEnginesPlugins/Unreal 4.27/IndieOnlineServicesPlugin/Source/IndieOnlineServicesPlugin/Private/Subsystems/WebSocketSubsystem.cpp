@@ -13,10 +13,15 @@ FString UWebSocketSubSystem::GetWebSocketAdress() {
 
 	if (!TryGetActiveUserId(PlayerId)) return "";
 
-	ConnectionStringAdress.RemoveFromStart(TEXT("https://"), ESearchCase::IgnoreCase);
-	ConnectionStringAdress.RemoveFromStart(TEXT("http://"), ESearchCase::IgnoreCase);
+	ConnectionStringAdress.RemoveFromStart(TEXT("/"), ESearchCase::IgnoreCase);
+	bool removedhttps = ConnectionStringAdress.RemoveFromStart(TEXT("https://"), ESearchCase::IgnoreCase);
+	bool removedhttp = ConnectionStringAdress.RemoveFromStart(TEXT("http://"), ESearchCase::IgnoreCase);
 
-	return FString::Printf(TEXT("ws://%s/ws/%s/%s"), *ConnectionStringAdress, *GameId, *PlayerId);
+	if (!removedhttp && !removedhttps) return "";
+
+	FString wsService = removedhttps ? "wss" :"ws";
+
+	return FString::Printf(TEXT("%s://%s/ws/%s/%s"), *wsService, *ConnectionStringAdress, *GameId, *PlayerId);
 }
 
 void UWebSocketSubSystem::SendChatMessage(const FWebSocketStructure& message) {
@@ -64,34 +69,46 @@ void UWebSocketSubSystem::Connect() {
 
 	WebSocket->OnConnected().AddLambda([WeakThis]()
 		{
-			if (WeakThis.IsValid())
-			{
-				WeakThis->HandleConnected();
-			}
+			AsyncTask(ENamedThreads::GameThread, [WeakThis]()
+				{
+					if (WeakThis.IsValid())
+					{
+						WeakThis->HandleConnected();
+					}
+				});
 		});
 
 	WebSocket->OnConnectionError().AddLambda([WeakThis](const FString& Error)
 		{
-			if (WeakThis.IsValid())
-			{
-				WeakThis->HandleConnectionError(Error);
-			}
+			AsyncTask(ENamedThreads::GameThread, [WeakThis, Error]()
+				{
+					if (WeakThis.IsValid())
+					{
+						WeakThis->HandleConnectionError(Error);
+					}
+				});
 		});
 
 	WebSocket->OnClosed().AddLambda([WeakThis](int32 StatusCode, const FString& Reason, bool bWasClean)
 		{
-			if (WeakThis.IsValid())
-			{
-				WeakThis->HandleClosed(StatusCode, Reason, bWasClean);
-			}
+			AsyncTask(ENamedThreads::GameThread, [WeakThis, StatusCode, Reason, bWasClean]()
+				{
+					if (WeakThis.IsValid())
+					{
+						WeakThis->HandleClosed(StatusCode, Reason, bWasClean);
+					}
+				});
 		});
 
 	WebSocket->OnMessage().AddLambda([WeakThis](const FString& MessageString)
 		{
-			if (WeakThis.IsValid())
-			{
-				WeakThis->ValidateMessage(MessageString);
-			}
+			AsyncTask(ENamedThreads::GameThread, [WeakThis, MessageString]()
+				{
+					if (WeakThis.IsValid())
+					{
+						WeakThis->ValidateMessage(MessageString);
+					}
+				});
 		});
 
 	WebSocket->Connect();
