@@ -13,9 +13,9 @@ FString UWebSocketSubSystem::GetWebSocketAdress() {
 
 	if (!TryGetActiveUserId(PlayerId)) return "";
 
-	ConnectionStringAdress.RemoveFromStart(TEXT("/"), ESearchCase::IgnoreCase);
 	bool removedhttps = ConnectionStringAdress.RemoveFromStart(TEXT("https://"), ESearchCase::IgnoreCase);
 	bool removedhttp = ConnectionStringAdress.RemoveFromStart(TEXT("http://"), ESearchCase::IgnoreCase);
+	ConnectionStringAdress.RemoveFromStart(TEXT("/"), ESearchCase::IgnoreCase);
 
 	if (!removedhttp && !removedhttps) return "";
 
