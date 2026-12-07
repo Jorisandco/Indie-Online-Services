@@ -13,7 +13,6 @@ class UFriendsSubSystemHandlers : public UObject {
 public:
 	void Init(UFriendSubsystem* InOwnerSubsystem);
 	void HandleFriendsResponse(bool bSuccess, const FString& ResponseBody);
-
 private:
 	UPROPERTY()
 	UFriendSubsystem* OwnerSubsystem = nullptr;

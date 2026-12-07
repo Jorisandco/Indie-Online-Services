@@ -6,6 +6,7 @@
 #include "IWebSocket.h"
 #include "Structures/WebSocketStructure.h"
 #include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
+#include "HandlerClasses/WebSocketSubSystemHandlers.h"
 #include "WebSocketSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWebSocketMessage, const FWebSocketStructure&, Message);
@@ -16,6 +17,7 @@ class UWebSocketSubSystem : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
 	UFUNCTION(BlueprintCallable, Category = "Websockets | Connection")
@@ -31,15 +33,7 @@ public:
 	FOnWebSocketMessage OnMessage;
 private:
 	TSharedPtr<IWebSocket> WebSocket;
-
-	FString GetWebSocketAdress();
-
-	// handles
-	void BroadCastMessage(const FString& MessageValues);
-
-	void HandleConnected();
-	void HandleConnectionError(const FString& Error);
-	void HandleClosed(int32 StatusCode, const FString& Reason, bool bWasClean);
-	void HandleMessageReceived(const FString& MessageString);
-	void DisconnectFromServer();
+	
+	UPROPERTY()
+	UWebSocketSubSystemHandlers* SubSystemHandlers = nullptr;
 };

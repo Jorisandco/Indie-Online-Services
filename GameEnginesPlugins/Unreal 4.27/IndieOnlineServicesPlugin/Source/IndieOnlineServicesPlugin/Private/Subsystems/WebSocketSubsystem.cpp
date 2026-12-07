@@ -6,40 +6,21 @@
 #include "JsonUtilities.h"
 #include "Modules/ModuleManager.h"
 
-FString UWebSocketSubSystem::GetWebSocketAdress() {
-	FString ConnectionStringAdress = GetDefault<UIndieOnlineServicesSettings>()->BackendBaseUrl;
-	FString GameId = GetDefault<UIndieOnlineServicesSettings>()->GameId;
-	FString PlayerId = FString();
+void UWebSocketSubSystem::Initialize(FSubsystemCollectionBase& Collection) {
+	Super::Initialize(Collection);
 
-	if (!UCommonHandlerFunctionLibrary::TryGetActiveUserId(PlayerId, this)) return "";
-
-	bool removedhttps = ConnectionStringAdress.RemoveFromStart(TEXT("https://"), ESearchCase::IgnoreCase);
-	bool removedhttp = ConnectionStringAdress.RemoveFromStart(TEXT("http://"), ESearchCase::IgnoreCase);
-	ConnectionStringAdress.RemoveFromStart(TEXT("/"), ESearchCase::IgnoreCase);
-
-	if (!removedhttp && !removedhttps) return "";
-
-	FString wsService = removedhttps ? "wss" :"ws";
-
-	return FString::Printf(TEXT("%s://%s/ws/%s/%s"), *wsService, *ConnectionStringAdress, *GameId, *PlayerId);
+	SubSystemHandlers = NewObject<UWebSocketSubSystemHandlers>(this);
+	SubSystemHandlers->Init(this);
 }
 
-void UWebSocketSubSystem::SendChatMessage(const FWebSocketStructure& message) {
-	if (!WebSocket.IsValid()) return;
-	if (!WebSocket->IsConnected()) return;
-
-	FString JsonString;
-	if (!FJsonObjectConverter::UStructToJsonObjectString(message, JsonString))
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to serialize FWebSocketStructure to JSON."));
-		return;
-	}
-
-	WebSocket->Send(JsonString);
+void UWebSocketSubSystem::Deinitialize()
+{
+	Disconnect();
+	Super::Deinitialize();
 }
 
 void UWebSocketSubSystem::Connect() {
-	const FString& ConnectionString = GetWebSocketAdress();
+	const FString& ConnectionString = SubSystemHandlers->GetWebSocketAdress();
 
 	if (ConnectionString == "") {
 		UE_LOG(LogTemp, Error, TEXT("Connection String Doesn't exist"));
@@ -73,7 +54,7 @@ void UWebSocketSubSystem::Connect() {
 				{
 					if (WeakThis.IsValid())
 					{
-						WeakThis->HandleConnected();
+						WeakThis->SubSystemHandlers->HandleConnected();
 					}
 				});
 		});
@@ -84,7 +65,7 @@ void UWebSocketSubSystem::Connect() {
 				{
 					if (WeakThis.IsValid())
 					{
-						WeakThis->HandleConnectionError(Error);
+						WeakThis->SubSystemHandlers->HandleConnectionError(Error);
 					}
 				});
 		});
@@ -95,7 +76,7 @@ void UWebSocketSubSystem::Connect() {
 				{
 					if (WeakThis.IsValid())
 					{
-						WeakThis->HandleClosed(StatusCode, Reason, bWasClean);
+						WeakThis->SubSystemHandlers->HandleClosed(StatusCode, Reason, bWasClean);
 					}
 				});
 		});
@@ -106,7 +87,7 @@ void UWebSocketSubSystem::Connect() {
 				{
 					if (WeakThis.IsValid())
 					{
-						WeakThis->BroadCastMessage(MessageString);
+						WeakThis->SubSystemHandlers->BroadCastMessage(MessageString);
 					}
 				});
 		});
@@ -128,62 +109,16 @@ void UWebSocketSubSystem::Disconnect() {
 	WebSocket.Reset();
 }
 
-// ConnectionHandlers
+void UWebSocketSubSystem::SendChatMessage(const FWebSocketStructure& message) {
+	if (!WebSocket.IsValid()) return;
+	if (!WebSocket->IsConnected()) return;
 
-void UWebSocketSubSystem::DisconnectFromServer()
-{
-	if (WebSocket.IsValid())
+	FString JsonString;
+	if (!FJsonObjectConverter::UStructToJsonObjectString(message, JsonString))
 	{
-		WebSocket->Close();
-		WebSocket.Reset();
-	}
-}
-
-void UWebSocketSubSystem::HandleConnected()
-{
-	UE_LOG(LogTemp, Log, TEXT("WebSocket connected."));
-}
-
-void UWebSocketSubSystem::HandleConnectionError(const FString& Error)
-{
-	UE_LOG(LogTemp, Error, TEXT("WebSocket connection error: %s"), *Error);
-}
-
-void UWebSocketSubSystem::HandleClosed(int32 StatusCode, const FString& Reason, bool bWasClean)
-{
-	UE_LOG(LogTemp, Warning, TEXT("WebSocket closed (Code: %d, Clean: %s, Reason: %s)"),
-		StatusCode, bWasClean ? TEXT("true") : TEXT("false"), *Reason);
-}
-
-// handle messages 
-void UWebSocketSubSystem::BroadCastMessage(const FString& MessageString) {
-	TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(MessageString);
-
-	if (!MessageValues.IsValid()) {
+		UE_LOG(LogTemp, Error, TEXT("Failed to serialize FWebSocketStructure to JSON."));
 		return;
 	}
 
-	FWebSocketStructure Message;
-	MessageValues->TryGetStringField(TEXT("currentChannel"), Message.currentChannel);
-	MessageValues->TryGetStringField(TEXT("MessageData"), Message.MessageData);
-
-	int32 RawType = 0;
-	if (MessageValues->TryGetNumberField(TEXT("Type"), RawType))
-	{
-		Message.Type = static_cast<EWebSocketType>(RawType);
-	}
-
-	int32 RawFunction = 0;
-	if (MessageValues->TryGetNumberField(TEXT("Function"), RawFunction))
-	{
-		Message.Function = static_cast<EWebSocketFunction>(RawFunction);
-	}
-
-	OnMessage.Broadcast(Message);
-}
-
-void UWebSocketSubSystem::Deinitialize()
-{
-	Disconnect();
-	Super::Deinitialize();
+	WebSocket->Send(JsonString);
 }
