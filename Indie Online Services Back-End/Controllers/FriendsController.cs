@@ -10,7 +10,6 @@ namespace Indie_Online_Services_Back_End.Controllers;
 
 [ApiController]
 [Route("api/[controller]/{gameId}")]
-
 public class FriendsController(IndieOnlineServicesContext context, SettingsLoader settingsLoader, WebsocketClass webclass) : ControllerBase
 {
     [HttpGet("get-friends-list/{userid:guid}")]
