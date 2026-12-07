@@ -16,6 +16,8 @@ class UWebSocketSubSystem : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
+	virtual void Deinitialize() override;
+
 	UFUNCTION(BlueprintCallable, Category = "Websockets | Connection")
 	void Connect();
 	UFUNCTION(BlueprintCallable, Category = "Websockets | Connection")
@@ -24,20 +26,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Websockets | Connection")
 	void SendChatMessage(const FWebSocketStructure& message);
 
-	virtual void Deinitialize() override;
-
 	//delegates 
 	UPROPERTY(BlueprintAssignable, Category = "Websockets | Messages")
 	FOnWebSocketMessage OnMessage;
 private:
-	UCommonHandlerFunctionLibrary CommonHandlers;
-
 	TSharedPtr<IWebSocket> WebSocket;
 
 	FString GetWebSocketAdress();
 
 	// handles
-	void BroadCastMessage(const TSharedPtr<FJsonObject>& MessageValues);
+	void BroadCastMessage(const FString& MessageValues);
 
 	void HandleConnected();
 	void HandleConnectionError(const FString& Error);

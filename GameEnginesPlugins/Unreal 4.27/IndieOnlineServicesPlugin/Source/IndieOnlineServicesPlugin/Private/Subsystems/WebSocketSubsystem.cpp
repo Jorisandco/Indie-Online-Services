@@ -11,7 +11,7 @@ FString UWebSocketSubSystem::GetWebSocketAdress() {
 	FString GameId = GetDefault<UIndieOnlineServicesSettings>()->GameId;
 	FString PlayerId = FString();
 
-	if (!CommonHandlers.TryGetActiveUserId(PlayerId, this)) return "";
+	if (!UCommonHandlerFunctionLibrary::TryGetActiveUserId(PlayerId, this)) return "";
 
 	bool removedhttps = ConnectionStringAdress.RemoveFromStart(TEXT("https://"), ESearchCase::IgnoreCase);
 	bool removedhttp = ConnectionStringAdress.RemoveFromStart(TEXT("http://"), ESearchCase::IgnoreCase);
@@ -106,9 +106,7 @@ void UWebSocketSubSystem::Connect() {
 				{
 					if (WeakThis.IsValid())
 					{
-						TSharedPtr<FJsonObject>& message = WeakThis->CommonHandlers.ValidateJSONString(MessageString);
-
-						if(message != NULL) WeakThis->BroadCastMessage((message));
+						WeakThis->BroadCastMessage(MessageString);
 					}
 				});
 		});
@@ -158,13 +156,14 @@ void UWebSocketSubSystem::HandleClosed(int32 StatusCode, const FString& Reason, 
 }
 
 // handle messages 
-void UWebSocketSubSystem::BroadCastMessage(const TSharedPtr<FJsonObject>& MessageValues) {
-	FWebSocketStructure Message;
+void UWebSocketSubSystem::BroadCastMessage(const FString& MessageString) {
+	TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(MessageString);
 
 	if (!MessageValues.IsValid()) {
 		return;
 	}
 
+	FWebSocketStructure Message;
 	MessageValues->TryGetStringField(TEXT("currentChannel"), Message.currentChannel);
 	MessageValues->TryGetStringField(TEXT("MessageData"), Message.MessageData);
 

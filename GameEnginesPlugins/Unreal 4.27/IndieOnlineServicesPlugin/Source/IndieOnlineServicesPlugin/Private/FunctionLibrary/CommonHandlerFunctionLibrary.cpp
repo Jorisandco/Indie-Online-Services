@@ -1,6 +1,6 @@
+#include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
 #include "RequestClass/IndieOnlineServices_RequestClass.h"
 #include "Subsystems/IndieOnlineCoreSubsystem.h"
-#include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
 
  bool UCommonHandlerFunctionLibrary::TryGetActiveUserId(FString& OutUserId, UGameInstanceSubsystem* currentSubSystem) {
 	OutUserId.Reset();
