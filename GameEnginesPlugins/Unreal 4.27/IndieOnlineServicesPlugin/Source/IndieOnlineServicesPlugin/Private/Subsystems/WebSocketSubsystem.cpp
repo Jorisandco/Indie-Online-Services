@@ -11,7 +11,7 @@ FString UWebSocketSubSystem::GetWebSocketAdress() {
 	FString GameId = GetDefault<UIndieOnlineServicesSettings>()->GameId;
 	FString PlayerId = FString();
 
-	if (!TryGetActiveUserId(PlayerId)) return "";
+	if (!CommonHandlers.TryGetActiveUserId(PlayerId, this)) return "";
 
 	bool removedhttps = ConnectionStringAdress.RemoveFromStart(TEXT("https://"), ESearchCase::IgnoreCase);
 	bool removedhttp = ConnectionStringAdress.RemoveFromStart(TEXT("http://"), ESearchCase::IgnoreCase);
@@ -106,7 +106,9 @@ void UWebSocketSubSystem::Connect() {
 				{
 					if (WeakThis.IsValid())
 					{
-						WeakThis->ValidateMessage(MessageString);
+						TSharedPtr<FJsonObject>& message = WeakThis->CommonHandlers.ValidateJSONString(MessageString);
+
+						if(message != NULL) WeakThis->BroadCastMessage((message));
 					}
 				});
 		});
@@ -156,39 +158,11 @@ void UWebSocketSubSystem::HandleClosed(int32 StatusCode, const FString& Reason, 
 }
 
 // handle messages 
-void UWebSocketSubSystem::ValidateMessage(const FString& MessageString) {
-	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(MessageString);
-	TSharedPtr<FJsonValue> JsonValue;
-
-	if (!FJsonSerializer::Deserialize(Reader, JsonValue) || !JsonValue.IsValid())
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Failed to deserialize WebSocket JSON: %s"), *MessageString);
-		return;
-	}
-
-	if (JsonValue->Type != EJson::Object)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("WebSocket JSON root is not an object: %s"), *MessageString);
-		return;
-	}
-
-	const TSharedPtr<FJsonObject> MessageObj = JsonValue->AsObject();
-	if (!MessageObj.IsValid())
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Failed to convert WebSocket JSON value to FJsonObject: %s"), *MessageString);
-		return;
-	}
-
-	const FWebSocketStructure ParsedMessage = ParseMessage(MessageObj);
-
-	OnMessage.Broadcast(ParsedMessage);
-}
-
-FWebSocketStructure UWebSocketSubSystem::ParseMessage(const TSharedPtr<FJsonObject>& MessageValues) {
+void UWebSocketSubSystem::BroadCastMessage(const TSharedPtr<FJsonObject>& MessageValues) {
 	FWebSocketStructure Message;
 
 	if (!MessageValues.IsValid()) {
-		return Message;
+		return;
 	}
 
 	MessageValues->TryGetStringField(TEXT("currentChannel"), Message.currentChannel);
@@ -206,35 +180,8 @@ FWebSocketStructure UWebSocketSubSystem::ParseMessage(const TSharedPtr<FJsonObje
 		Message.Function = static_cast<EWebSocketFunction>(RawFunction);
 	}
 
-	return Message;
+	OnMessage.Broadcast(Message);
 }
-
-bool UWebSocketSubSystem::TryGetActiveUserId(FString& OutUserId) const
-{
-	OutUserId.Reset();
-
-	const UGameInstance* GameInstance = GetGameInstance();
-	const UIndieOnlineCoreSubsystem* CoreSubsystem = GameInstance
-		? GameInstance->GetSubsystem<UIndieOnlineCoreSubsystem>()
-		: nullptr;
-
-	if (!CoreSubsystem)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("WebSocketSubSystem: CoreSubsystem is null."));
-		return false;
-	}
-
-	OutUserId = CoreSubsystem->GetCurrentUserId();
-	if (OutUserId.IsEmpty())
-	{
-		UE_LOG(LogTemp, Warning, TEXT("WebSocketSubSystem: CurrentUserId is empty."));
-		return false;
-	}
-
-	return true;
-}
-
-
 
 void UWebSocketSubSystem::Deinitialize()
 {

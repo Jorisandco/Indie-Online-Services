@@ -5,6 +5,7 @@
 #include "RequestClass/IndieOnlineServices_RequestClass.h"
 #include "IWebSocket.h"
 #include "Structures/WebSocketStructure.h"
+#include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
 #include "WebSocketSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWebSocketMessage, const FWebSocketStructure&, Message);
@@ -29,18 +30,18 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Websockets | Messages")
 	FOnWebSocketMessage OnMessage;
 private:
+	UCommonHandlerFunctionLibrary CommonHandlers;
+
 	TSharedPtr<IWebSocket> WebSocket;
 
 	FString GetWebSocketAdress();
 
 	// handles
-	void ValidateMessage(const FString& MessageString);
-	FWebSocketStructure ParseMessage(const TSharedPtr<FJsonObject>& MessageValues);
+	void BroadCastMessage(const TSharedPtr<FJsonObject>& MessageValues);
 
 	void HandleConnected();
 	void HandleConnectionError(const FString& Error);
 	void HandleClosed(int32 StatusCode, const FString& Reason, bool bWasClean);
 	void HandleMessageReceived(const FString& MessageString);
 	void DisconnectFromServer();
-	bool TryGetActiveUserId(FString& OutUserId) const;
 };
