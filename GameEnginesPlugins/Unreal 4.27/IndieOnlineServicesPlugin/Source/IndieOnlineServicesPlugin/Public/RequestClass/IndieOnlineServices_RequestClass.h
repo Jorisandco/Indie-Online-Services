@@ -16,7 +16,6 @@ class UIndieOnlineServices_RequestClass : public UObject
 public:
     void GETRequest(const FString& RequestEndPoint, const FOnHttpRequestCompleted& OnComplete);
     void POSTRequest(const FString& RequestEndPoint, const FString& JSONData, const FOnHttpRequestCompleted& OnComplete);
-
 private:
         void OnGetRequestComplete(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful, FOnHttpRequestCompleted OnComplete);
 };

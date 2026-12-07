@@ -87,7 +87,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                         }
                         else
                         {
-                            using var ms = new MemoryStream();
+                            using MemoryStream ms = new();
                             ms.Write(buffer, 0, result.Count);
 
                             while (!result.EndOfMessage && !result.CloseStatus.HasValue && result.MessageType != WebSocketMessageType.Close)

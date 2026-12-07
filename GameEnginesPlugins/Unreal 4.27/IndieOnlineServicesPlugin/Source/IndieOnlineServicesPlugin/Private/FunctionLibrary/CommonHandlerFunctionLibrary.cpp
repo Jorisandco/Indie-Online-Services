@@ -1,0 +1,91 @@
+#include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
+#include "RequestClass/IndieOnlineServices_RequestClass.h"
+#include "Subsystems/IndieOnlineCoreSubsystem.h"
+
+ bool UCommonHandlerFunctionLibrary::TryGetActiveUserId(FString& OutUserId, UGameInstanceSubsystem* currentSubSystem) {
+	OutUserId.Reset();
+
+	const UGameInstance* GameInstance = currentSubSystem->GetGameInstance();
+	const UIndieOnlineCoreSubsystem* CoreSubsystem = GameInstance
+		? GameInstance->GetSubsystem<UIndieOnlineCoreSubsystem>()
+		: nullptr;
+
+	if (!CoreSubsystem)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("FriendSubsystem: CoreSubsystem is null."));
+		return false;
+	}
+
+	OutUserId = CoreSubsystem->GetCurrentUserId();
+	if (OutUserId.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("FriendSubsystem: CurrentUserId is empty."));
+		return false;
+	}
+
+	return true;
+}
+
+ UIndieOnlineServices_RequestClass* UCommonHandlerFunctionLibrary::GetRequestHelper(UGameInstanceSubsystem* currentSubSystem) {
+	UGameInstance* GameInstance = currentSubSystem->GetGameInstance();
+	UIndieOnlineCoreSubsystem* CoreSubsystem = GameInstance
+		? GameInstance->GetSubsystem<UIndieOnlineCoreSubsystem>()
+		: nullptr;
+
+	if (!CoreSubsystem)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("FriendSubsystem: CoreSubsystem is null."));
+		return nullptr;
+	}
+
+	UIndieOnlineServices_RequestClass* Helper = CoreSubsystem->GetRequestHelper();
+	if (!Helper)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("FriendSubsystem: RequestHelper is null."));
+	}
+
+	return Helper;
+}
+
+TSharedPtr<FJsonObject> UCommonHandlerFunctionLibrary::ValidateJSONString(const FString& MessageString) {
+	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(MessageString);
+	TSharedPtr<FJsonValue> JsonValue;
+
+	if (!FJsonSerializer::Deserialize(Reader, JsonValue) || !JsonValue.IsValid())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Failed to deserialize JSONValue JSON: %s"), *MessageString);
+		return NULL;
+	}
+
+	if (!JsonValue.IsValid() || JsonValue->Type != EJson::Object)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("JSONValue root is not an object: %s"), *MessageString);
+		return NULL;
+	}
+
+	const TSharedPtr<FJsonObject> JSONObj = JsonValue->AsObject();
+	if (!JSONObj.IsValid())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Failed to convert WebSocket JSON value to FJsonObject: %s"), *MessageString);
+		return NULL;
+	}
+
+	return JSONObj;
+}
+
+TSharedPtr<FJsonObject> UCommonHandlerFunctionLibrary::ValidateJSONValueArray(const TSharedPtr<FJsonValue>& JsonValue) {
+	if (!JsonValue.IsValid() || JsonValue->Type != EJson::Object)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("JSONValue root is not an object"));
+		return NULL;
+	}
+
+	const TSharedPtr<FJsonObject> JSONObj = JsonValue->AsObject();
+	if (!JSONObj.IsValid())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Failed to convert JSONValue value"),);
+		return NULL;
+	}
+
+	return JSONObj;
+}

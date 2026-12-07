@@ -4,6 +4,8 @@
 #include "Structures/UserInfoStruct.h"
 #include "RequestClass/IndieOnlineServices_RequestClass.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
+#include "HandlerClasses/FriendsSubSystemHandlers.h"
 #include "FriendSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendsListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
@@ -11,8 +13,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendsListReceived, bool, bSucc
 UCLASS(Blueprintable)
 class UFriendSubsystem : public UGameInstanceSubsystem {
 	GENERATED_BODY()
-
+	
 public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
 	UFUNCTION(BlueprintCallable, Category = "IndieOnlineServices|Friends")
 	void GetFriends();
 	
@@ -20,11 +24,6 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnFriendsListReceived OnFriendsListReceived;
 private:
-	void HandleFriendsResponse(bool bSuccess, const FString& ResponseBody);
-
-	FUserInfoStruct ParseToUserData(const TSharedPtr<FJsonObject>& FriendObj);
-	TArray<FUserInfoStruct> ParseToUserDataArray(const TArray<TSharedPtr<FJsonValue>>& JsonArray);
-
-	bool TryGetActiveUserId(FString& OutUserId) const;
-	UIndieOnlineServices_RequestClass* GetRequestHelper() const;
+	UPROPERTY()
+	UFriendsSubSystemHandlers* SubSystemHandlers = nullptr;
 };
