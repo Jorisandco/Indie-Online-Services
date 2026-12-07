@@ -1,4 +1,5 @@
 ﻿using Indie_Online_Services_Back_End.Classes;
+using Indie_Online_Services_Back_End.Classes.RequestsValidation;
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModel;
@@ -15,17 +16,8 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
     [HttpGet("get-friends-list/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<FriendsListItem>>> GetFriendsList(string gameId, Guid userid)
     {
-        if(!settingsLoader.TryGetGameSettings(gameId, out var gamesettings)) return NotFound(new { message = $"Game '{gameId}' not found or is disabled." });
-        if(!gamesettings.Friends.Enabled) return NotFound(new {message = "Friends are dissabled for this game"});
-
-        if (userid == Guid.Empty) return BadRequest("user not logged in");
-
-        Users user = await context.users
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => userid == u.user_id) ??
-            new Users() { user_id = Guid.Empty, display_name = "user not found", is_online = false };
-
-        if (user.user_id == Guid.Empty) return BadRequest("user does not exist");
+        ValidationReturn DefaultCheck = await FriendsControllerValidation.DefaultFriendValidation(settingsLoader, gameId, context, userid);
+        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
 
         // get id's of friends
         List<Guid> friendIdList = await context.friends
@@ -41,8 +33,41 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
             .Select(u => new FriendsListItem(u.user_id, u.display_name, u.is_online))
             .ToListAsync();
 
-        _logger.LogInformation($"FriendList send to {user.display_name} Successfully");
+        _logger.LogInformation($"FriendList send to {userid} Successfully");
 
         return Ok(friends);
+    }
+
+    [HttpPost("send-friend-request/{userid:guid}")]
+    public async Task<ActionResult<IEnumerable<FriendsListItem>>> SendFriendRequest([FromRoute] string gameId, [FromRoute] Guid userid, [FromBody] Guid AdresseeId)
+    {
+        if (userid == AdresseeId) return BadRequest("You cannot send a friend request to yourself.");
+
+        ValidationReturn DefaultCheck = await FriendsControllerValidation.DefaultFriendValidation(settingsLoader, gameId, context, userid);
+        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
+
+        bool alreadyExists = await context.friends.AnyAsync(f =>
+        (f.RequesterId == userid && f.AddresseeId == AdresseeId) ||
+        (f.RequesterId == AdresseeId && f.AddresseeId == userid));
+
+        if (alreadyExists) return Conflict("A friend request or friendship already exists between these users.");
+
+        bool sent = await webclass.SendFriendRequest(userid, AdresseeId);
+        if (!sent)
+        {
+            _logger.LogWarning("Failed to send friend request from {RequesterId} to {AddresseeId}",userid,AdresseeId);
+            return StatusCode(StatusCodes.Status502BadGateway, "Failed to dispatch friend request.");
+        }
+
+        await context.friends
+            .AddAsync(new Friends() { RequesterId = userid,  AddresseeId = AdresseeId, Status = FriendshipStatus.pending });
+
+        await context.SaveChangesAsync();
+
+        bool success = await webclass.SendFriendRequest(userid, AdresseeId);
+
+        _logger.LogInformation($"{userid} send friend request successfully");
+
+        return Ok(success);
     }
 }
