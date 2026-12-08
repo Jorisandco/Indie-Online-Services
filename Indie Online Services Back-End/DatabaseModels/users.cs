@@ -11,7 +11,7 @@ namespace Indie_Online_Services_Back_End.Models
         public Guid user_id { get; set; }
         public required string display_name { get; set; }
         [NotNull] public required string password { get; set; }
-        public required bool is_online { get; set; }
+        public required bool is_online { get; set; } = false;
 
         public ICollection<Friends> SentFriendRequests { get; set; } = new List<Friends>();
         public ICollection<Friends> ReceivedFriendRequests { get; set; } = new List<Friends>();

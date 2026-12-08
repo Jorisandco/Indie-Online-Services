@@ -3,9 +3,10 @@ using Indie_Online_Services_Back_End.Classes.RequestsValidation;
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModels.UserController;
-using Indie_Online_Services_Back_End.WebSocketStructure;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Indie_Online_Services_Back_End.Controllers;
 
@@ -50,4 +51,38 @@ public class UserController(IndieOnlineServicesContext context, SettingsLoader s
             
         return Ok(userInformation);
     }
+
+    [HttpPost("register")]
+    public async Task<ActionResult<IEnumerable<RegisterReturnModel>>> Register(RegisterRequestModel request)
+    {
+        ValidationReturn Game = ControllerValidation.DoesGameExist(settingsLoader, request.GameId);
+
+        if (!Game.Success) return NotFound(Game.Message);
+        if (request.Password != request.PasswordCheck) return BadRequest(new { message = "passwords are not Equal" });
+
+        bool nameTaken = await context.users.AnyAsync(u => u.display_name == request.DisplayName);
+        if (nameTaken)
+            return Conflict(new { message = "Display name is already taken." });
+
+        Users newUser = new() { 
+            user_id = Guid.NewGuid(),
+            display_name = request.DisplayName,
+            password = Encryption.HandlePasswordEncryp(request.Password),
+            is_online = false
+        };
+
+        await context.users
+            .AddAsync(newUser);
+
+        int NewRow = await context.SaveChangesAsync();
+
+        if (NewRow <= 0){
+            _logger.LogWarning($"User Registration Failed user info name: {newUser.display_name}, created_id: {newUser.user_id}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Something went wrong during registration." });
+        }
+
+        return Ok(new RegisterReturnModel(newUser.user_id, newUser.display_name));
+    }
+
+    [HttpGet("get-users-by-name{displayname}")]
 }
