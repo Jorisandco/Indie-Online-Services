@@ -15,5 +15,7 @@ namespace Indie_Online_Services_Back_End.Models
 
         public ICollection<Friends> SentFriendRequests { get; set; } = new List<Friends>();
         public ICollection<Friends> ReceivedFriendRequests { get; set; } = new List<Friends>();
+        public ICollection<HasBlocked> BlockedByUsers { get; set; } = new List<HasBlocked>();
+        public ICollection<HasBlocked> BlockedUsers { get; set; } = new List<HasBlocked>();
     }
 }

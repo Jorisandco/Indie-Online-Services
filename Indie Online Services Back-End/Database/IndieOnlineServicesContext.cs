@@ -9,6 +9,7 @@ namespace Indie_Online_Services_Back_End.Database
     {
         public DbSet<Users> users {  get; set; }
         public DbSet<Friends> friends { get; set; }
+        public DbSet<HasBlocked> has_blocked { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -18,6 +19,27 @@ namespace Indie_Online_Services_Back_End.Database
             {
                 e.HasIndex(u => u.display_name)
                     .IsUnique();
+            });
+
+            modelBuilder.Entity<HasBlocked>(e =>
+            {
+                e.HasKey(HB => new { HB.UserId, HB.BlockedId });
+
+                e.HasOne(HB => HB.User)
+                .WithMany(HB => HB.BlockedUsers)
+                .HasForeignKey(HB => HB.BlockedId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne(HB => HB.Blocked)
+                .WithMany(HB => HB.BlockedByUsers)
+                .HasForeignKey(HB => HB.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+                e.ToTable(t => t.HasCheckConstraint(
+                    "CK_Blocked_NotSelf",
+                    "\"RequesterId\" <> \"AddresseeId\""));
+
+                e.HasIndex(f => new { f.BlockedId, f.UserId });
             });
 
             modelBuilder.Entity<Friends>(e =>
