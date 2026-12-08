@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Indie_Online_Services_Back_End.Database.Migrations
 {
     [DbContext(typeof(IndieOnlineServicesContext))]
-    [Migration("20261208162718_blocked-by-table")]
+    [Migration("20261208163031_blocked-by-table")]
     partial class blockedbytable
     {
         /// <inheritdoc />
@@ -60,7 +60,7 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
 
                     b.ToTable("has_blocked", t =>
                         {
-                            t.HasCheckConstraint("CK_Blocked_NotSelf", "\"RequesterId\" <> \"AddresseeId\"");
+                            t.HasCheckConstraint("CK_Blocked_NotSelf", "\"BlockedId\" <> \"UserId\"");
                         });
                 });
 

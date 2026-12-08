@@ -37,7 +37,7 @@ namespace Indie_Online_Services_Back_End.Database
 
                 e.ToTable(t => t.HasCheckConstraint(
                     "CK_Blocked_NotSelf",
-                    "\"RequesterId\" <> \"AddresseeId\""));
+                    "\"BlockedId\" <> \"UserId\""));
 
                 e.HasIndex(f => new { f.BlockedId, f.UserId });
             });

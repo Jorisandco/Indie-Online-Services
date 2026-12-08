@@ -57,7 +57,7 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
 
                     b.ToTable("has_blocked", t =>
                         {
-                            t.HasCheckConstraint("CK_Blocked_NotSelf", "\"RequesterId\" <> \"AddresseeId\"");
+                            t.HasCheckConstraint("CK_Blocked_NotSelf", "\"BlockedId\" <> \"UserId\"");
                         });
                 });
 
