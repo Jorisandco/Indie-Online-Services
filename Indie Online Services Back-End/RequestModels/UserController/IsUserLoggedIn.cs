@@ -5,7 +5,7 @@ namespace Indie_Online_Services_Back_End.RequestModels.UserController;
 
 public record IsUserLoggedInRequestModel(
     [Required][FromRoute] string GameId,
-    [Required][FromRoute] Guid Playerid,
+    [Required][FromRoute] Guid user_id,
     string DisplayName
  );
 

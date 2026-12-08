@@ -22,7 +22,7 @@ public class UserController(IndieOnlineServicesContext context, SettingsLoader s
         if (!Game.Success) return NotFound(Game.Message); 
 
         IsUserLoggedInReturnModel? UserCheck = await context.users
-            .Where(u => u.user_id == Request.Playerid)
+            .Where(u => u.user_id == Request.user_id)
             .Select(u => new IsUserLoggedInReturnModel(u.user_id, u.display_name))
             .FirstOrDefaultAsync();
 
@@ -84,5 +84,18 @@ public class UserController(IndieOnlineServicesContext context, SettingsLoader s
         return Ok(new RegisterReturnModel(newUser.user_id, newUser.display_name));
     }
 
-    [HttpGet("get-users-by-name{displayname}")]
+    [HttpGet("get-users-by-name/{DisplayName}")]
+    public async Task<ActionResult<List<GetUsersReturnModel>>> GetUsers(GetUsersRequestModel request)
+    {
+        var game = ControllerValidation.DoesGameExist(settingsLoader, request.GameId);
+        if (!game.Success)
+            return NotFound(game.Message);
+
+        List<GetUsersReturnModel> foundUsers = await context.users
+            .Where(u => u.display_name.Contains(request.DisplayName)) // or == searchName for exact match
+            .Select(u => new GetUsersReturnModel(u.user_id, u.display_name, u.is_online))
+            .ToListAsync();
+
+        return Ok(foundUsers);
+    }
 }
