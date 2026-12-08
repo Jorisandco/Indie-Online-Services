@@ -56,7 +56,14 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
                     b.Property<bool>("is_online")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("password")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("user_id");
+
+                    b.HasIndex("display_name")
+                        .IsUnique();
 
                     b.ToTable("users");
                 });
@@ -66,7 +73,7 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
                     b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Addressee")
                         .WithMany("ReceivedFriendRequests")
                         .HasForeignKey("AddresseeId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Requester")

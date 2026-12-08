@@ -66,14 +66,13 @@ namespace Indie_Online_Services_Back_End
                         if (!db.users.Any())
                         {
                             List<Users> TestUsers = [
-                                    new Users() { user_id= Guid.NewGuid(), display_name = "JorisandCo", is_online = false },
-                                new Users() { user_id= Guid.NewGuid(), display_name = "Morgumeow", is_online = false },
-                                new Users() { user_id= Guid.NewGuid(), display_name = "Hank", is_online = false }
+                                new Users() { user_id= Guid.NewGuid(), display_name = "JorisandCo", is_online = false, password = Encryption.HandlePasswordEncryp("test") },
+                                new Users() { user_id= Guid.NewGuid(), display_name = "Morgumeow", is_online = false, password = Encryption.HandlePasswordEncryp("test12") },
+                                new Users() { user_id= Guid.NewGuid(), display_name = "Hank", is_online = false, password = Encryption.HandlePasswordEncryp("TeSt_90") }
                              ];
 
                             List<Friends> Testfriends = [
-                                    new Friends() {RequesterId = TestUsers[1].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.pending },
-                                new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.Blocked },
+                               new Friends() {RequesterId = TestUsers[1].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.pending },
                                 new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[1].user_id, Status = FriendshipStatus.accepted },
                          ];
 
