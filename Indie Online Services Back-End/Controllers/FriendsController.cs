@@ -23,13 +23,37 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
         List<Guid> friendIdList = await context.friends
             .Where(f => (f.AddresseeId == request.userId || f.RequesterId == request.userId) && f.Status == FriendshipStatus.accepted)
             .AsNoTracking()
-            .AsNoTracking()
             .Select(f => f.RequesterId == request.userId ? f.AddresseeId : f.RequesterId)
             .ToListAsync();
 
         // find them in the user table 
         List<FriendsListItemReturnModel> friends = await context.users
             .Where(u => friendIdList.Contains(u.user_id))
+            .AsNoTracking()
+            .Select(u => new FriendsListItemReturnModel(u.user_id, u.display_name, u.is_online))
+            .ToListAsync();
+
+        _logger.LogInformation($"FriendList send to {request.userId} Successfully");
+
+        return Ok(friends);
+    }
+
+    [HttpGet("get-friends-requests/{userid:guid}")]
+    public async Task<ActionResult<IEnumerable<FriendsListItemReturnModel>>> GetFriendsRequests(FriendsListItemRequestModel request)
+    {
+        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, request.GameId, context, request.userId);
+        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
+
+        // get id's of friends
+        List<Guid> friendRequests = await context.friends
+            .Where(f => (f.AddresseeId == request.userId || f.RequesterId == request.userId) && f.Status == FriendshipStatus.pending)
+            .AsNoTracking()
+            .Select(f => f.RequesterId == request.userId ? f.AddresseeId : f.RequesterId)
+            .ToListAsync();
+
+        // find them in the user table 
+        List<FriendsListItemReturnModel> friends = await context.users
+            .Where(u => friendRequests.Contains(u.user_id))
             .AsNoTracking()
             .Select(u => new FriendsListItemReturnModel(u.user_id, u.display_name, u.is_online))
             .ToListAsync();

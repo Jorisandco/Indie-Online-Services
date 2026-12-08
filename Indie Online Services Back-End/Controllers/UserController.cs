@@ -3,10 +3,8 @@ using Indie_Online_Services_Back_End.Classes.RequestsValidation;
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModels.UserController;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Indie_Online_Services_Back_End.Controllers;
 
