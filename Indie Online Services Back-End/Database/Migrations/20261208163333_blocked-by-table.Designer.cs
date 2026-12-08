@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Indie_Online_Services_Back_End.Database.Migrations
 {
     [DbContext(typeof(IndieOnlineServicesContext))]
-    [Migration("20261208163031_blocked-by-table")]
+    [Migration("20261208163333_blocked-by-table")]
     partial class blockedbytable
     {
         /// <inheritdoc />
@@ -110,14 +110,14 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
 
             modelBuilder.Entity("Indie_Online_Services_Back_End.Models.HasBlocked", b =>
                 {
-                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "User")
-                        .WithMany("BlockedUsers")
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Blocked")
+                        .WithMany("BlockedByUsers")
                         .HasForeignKey("BlockedId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Blocked")
-                        .WithMany("BlockedByUsers")
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "User")
+                        .WithMany("BlockedUsers")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

@@ -107,14 +107,14 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
 
             modelBuilder.Entity("Indie_Online_Services_Back_End.Models.HasBlocked", b =>
                 {
-                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "User")
-                        .WithMany("BlockedUsers")
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Blocked")
+                        .WithMany("BlockedByUsers")
                         .HasForeignKey("BlockedId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Blocked")
-                        .WithMany("BlockedByUsers")
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "User")
+                        .WithMany("BlockedUsers")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

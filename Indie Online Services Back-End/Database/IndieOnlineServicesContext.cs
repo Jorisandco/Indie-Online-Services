@@ -27,12 +27,12 @@ namespace Indie_Online_Services_Back_End.Database
 
                 e.HasOne(HB => HB.User)
                 .WithMany(HB => HB.BlockedUsers)
-                .HasForeignKey(HB => HB.BlockedId)
+                .HasForeignKey(HB => HB.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
                 e.HasOne(HB => HB.Blocked)
                 .WithMany(HB => HB.BlockedByUsers)
-                .HasForeignKey(HB => HB.UserId)
+                .HasForeignKey(HB => HB.BlockedId)
                 .OnDelete(DeleteBehavior.Cascade);
 
                 e.ToTable(t => t.HasCheckConstraint(
