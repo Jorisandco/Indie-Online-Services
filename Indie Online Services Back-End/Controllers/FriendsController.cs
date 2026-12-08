@@ -16,7 +16,7 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
     [HttpGet("get-friends-list/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<FriendsListItem>>> GetFriendsList(string gameId, Guid userid)
     {
-        ValidationReturn DefaultCheck = await FriendsControllerValidation.DefaultFriendValidation(settingsLoader, gameId, context, userid);
+        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, gameId, context, userid);
         if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
 
         // get id's of friends
@@ -43,7 +43,7 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
     {
         if (userid == AdresseeId) return BadRequest("You cannot send a friend request to yourself.");
 
-        ValidationReturn DefaultCheck = await FriendsControllerValidation.DefaultFriendValidation(settingsLoader, gameId, context, userid);
+        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, gameId, context, userid);
         if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
 
         bool alreadyExists = await context.friends.AnyAsync(f =>
