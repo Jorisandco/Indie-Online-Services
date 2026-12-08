@@ -14,6 +14,12 @@ namespace Indie_Online_Services_Back_End.Database
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<Users>(e =>
+            {
+                e.HasIndex(u => u.display_name)
+                    .IsUnique();
+            });
+
             modelBuilder.Entity<Friends>(e =>
             {
                 e.HasKey(f => new { f.RequesterId, f.AddresseeId });
@@ -26,7 +32,7 @@ namespace Indie_Online_Services_Back_End.Database
                 e.HasOne(f => f.Addressee)
                     .WithMany(u => u.ReceivedFriendRequests)
                     .HasForeignKey(f => f.AddresseeId)
-                    .OnDelete(DeleteBehavior.Restrict);
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 e.ToTable(t => t.HasCheckConstraint(
                     "CK_Friendship_NotSelf",
