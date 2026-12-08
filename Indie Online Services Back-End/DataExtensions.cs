@@ -60,7 +60,6 @@ namespace Indie_Online_Services_Back_End
                 {
                     if (builder.Environment.IsDevelopment())
                     {
-
                         var db = (IndieOnlineServicesContext)context;
 
                         if (!db.users.Any())
@@ -74,6 +73,7 @@ namespace Indie_Online_Services_Back_End
                             List<Friends> Testfriends = [
                                new Friends() {RequesterId = TestUsers[1].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.pending },
                                 new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[1].user_id, Status = FriendshipStatus.accepted },
+                                new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.Blocked },
                          ];
 
 
