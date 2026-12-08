@@ -10,7 +10,7 @@ namespace Indie_Online_Services_Back_End.Classes.RequestsValidation
         public required string Message { get; set; }
     }
 
-    public static class FriendsControllerValidation
+    public static class ControllerValidation
     {
         public static async Task<ValidationReturn> DefaultFriendValidation(SettingsLoader settingsLoader, string gameId, IndieOnlineServicesContext context, Guid userid)
         {
