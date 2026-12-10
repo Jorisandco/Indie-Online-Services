@@ -24,7 +24,7 @@ content:
   - type: url
     attrs:
       uid: 31cc531f-edd2-442c-b716-6cc955f18855
-    content: "{{BASE_URL}}/User/{{GameId}}/user-is-loggedin/{{UserId}}"
+    content: "{{BASE_URL}}/User/{{GameId}}/get-users-by-name?DisplayName=o"
 ---
 ```
 
