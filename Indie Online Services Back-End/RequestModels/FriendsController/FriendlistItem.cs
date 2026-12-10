@@ -5,7 +5,7 @@ namespace Indie_Online_Services_Back_End.RequestModels.FriendsController;
 
 public record FriendsListItemRequestModel(
     [Required][FromRoute] string GameId,
-    [Required][FromRoute] Guid userId
+    [Required][FromRoute] Guid UserId
  );
 
 public record FriendsListItemReturnModel(
