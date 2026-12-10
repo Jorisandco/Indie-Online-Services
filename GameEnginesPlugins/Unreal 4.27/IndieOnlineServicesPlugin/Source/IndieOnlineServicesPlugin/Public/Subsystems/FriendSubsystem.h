@@ -9,6 +9,7 @@
 #include "FriendSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendsListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestSent, bool, bSuccess, const FString&, message);
 
 UCLASS(Blueprintable)
 class UFriendSubsystem : public UGameInstanceSubsystem {
@@ -19,10 +20,14 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "IndieOnlineServices|Friends")
 	void GetFriends();
+	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
+	void SendFriendRequest(const FString& userId);
 	
 	// Blueprints bind to this event pin to receive FUserInfoStruct asynchronously
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnFriendsListReceived OnFriendsListReceived;
+	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
+	FOnFriendRequestSent OnFriendsRequestSent;
 private:
 	UPROPERTY()
 	UFriendsSubSystemHandlers* SubSystemHandlers = nullptr;

@@ -64,9 +64,9 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
     }
 
     [HttpPost("send-friend-request/{userid:guid}")]
-    public async Task<ActionResult<IEnumerable<SendFriendRequestReturnModel>>> SendFriendRequest([FromRoute] SendFriendRequestModelRoute request, SendFriendRequestRequestModelBody body)
+    public async Task<ActionResult<IEnumerable<object>>> SendFriendRequest([FromRoute] SendFriendRequestModelRoute request, SendFriendRequestRequestModelBody body)
     {
-        if (request.userid == body.AdresseeId) return BadRequest("You cannot send a friend request to yourself.");
+        if (request.userid == body.AdresseeId) return BadRequest(new {message =  "You cannot send a friend request to yourself.", data = false });
 
         ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, request.gameId, context, request.userid);
         if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
@@ -75,7 +75,7 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
         (f.RequesterId == request.userid && f.AddresseeId == body.AdresseeId) ||
         (f.RequesterId == body.AdresseeId && f.AddresseeId == request.userid));
 
-        if (alreadyExists) return Conflict("A friend request or friendship already exists between these users.");
+        if (alreadyExists) return Conflict(new { message = "A friend request or friendship already exists between these users.", data = false });
 
         bool sent = await webclass.SendFriendRequest(request.userid, body.AdresseeId);
 
@@ -86,23 +86,23 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
 
         _logger.LogInformation($"{request.userid} send friend request successfully");
 
-        return Ok(new { message = "Success" });
+        return Ok(new { message = "Success", data = true });
     }
 
     [HttpDelete("delete-friend/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<object>>> DeleteFriend([FromRoute] DeleteFriendRequestModelRoute Routerequest, [FromQuery]DeleteFriendRequestModelQuery request)
     {
         ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
-        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
-        if (request.DeletingFriend == Routerequest.userid) return BadRequest(new { message = "You cannot remove yourself as a friend." });
+        if (!DefaultCheck.Success) return BadRequest(new { message = DefaultCheck.Message, data = false });
+        if (request.DeletingFriend == Routerequest.userid) return BadRequest(new { message = "You cannot remove yourself as a friend.", data = false });
 
         int rowsTotal = await context.friends
             .Where(f =>((f.RequesterId == Routerequest.userid && f.AddresseeId == request.DeletingFriend) || (f.RequesterId == request.DeletingFriend && f.AddresseeId == Routerequest.userid)))
             .ExecuteDeleteAsync();
 
-        if (rowsTotal == 0) return NotFound(new { message = "Friendship not found." });
+        if (rowsTotal == 0) return NotFound(new { message = "Friendship not found.", data = false });
 
-        return Ok(new { message = "FriendDeleted" });
+        return Ok(new { message = "FriendDeleted", data = true });
     }
 
     [HttpPut("accept-friend-request/{userid:guid}")]
@@ -111,15 +111,15 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
         if (Routerequest.userid == request.RequesterId) return BadRequest("You cannot send a friend request to yourself.");
 
         ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
-        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
+        if (!DefaultCheck.Success) return BadRequest(new {message = DefaultCheck.Message, data = false });
 
         int rows = await context.friends
             .Where(f => f.RequesterId == request.RequesterId && f.AddresseeId == Routerequest.userid)
             .ExecuteUpdateAsync(s => s.SetProperty(f => f.Status, FriendshipStatus.accepted));
 
-        if (rows == 0) return NotFound(new { message = "No friend Request by this user exists" });
+        if (rows == 0) return NotFound(new { message = "No friend Request by this user exists", data = false });
 
-        return Ok(new { message = "Success" });
+        return Ok(new { message = "Success", data = true });
     }
 
     [HttpPut("block-friend/{userid:guid}")]
@@ -152,7 +152,7 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
             return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Couldn't block user" }); 
         }
 
-        return Ok(new { message = "Success" });
+        return Ok(new { message = "Success", data = true });
     }
 
     [HttpDelete("unblock-friend/{userid:guid}")]
@@ -161,15 +161,15 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
         if (Routerequest.userid == request.Friend) return BadRequest("You cannot unblock yourself.");
 
         ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
-        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
+        if (!DefaultCheck.Success) return BadRequest(new { message = DefaultCheck.Message, data = false });
 
-        if (!await context.has_blocked.AnyAsync(hb => hb.UserId == Routerequest.userid && hb.BlockedId == request.Friend)) return NotFound(new { message = "user is not blocked" });
+        if (!await context.has_blocked.AnyAsync(hb => hb.UserId == Routerequest.userid && hb.BlockedId == request.Friend)) return NotFound(new { message = "user is not blocked", data = false });
 
         int rows = await context.has_blocked
             .Where(hb => (hb.UserId == Routerequest.userid && hb.BlockedId == request.Friend))
             .ExecuteDeleteAsync();
 
-        if (rows == 0) return NotFound(new { message = "User Doesn't exist" });
+        if (rows == 0) return NotFound(new { message = "User Doesn't exist", data = false });
 
         if (!await context.has_blocked.AnyAsync(hb => ((hb.BlockedId == Routerequest.userid && hb.UserId == request.Friend))))
         {
@@ -177,9 +177,9 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
                 .Where(f => ((f.RequesterId == Routerequest.userid && f.AddresseeId == request.Friend) || (f.RequesterId == request.Friend && f.AddresseeId == Routerequest.userid)))
                 .ExecuteUpdateAsync(s => s.SetProperty(f => f.Status, FriendshipStatus.accepted));
 
-            if (rows == 0) return NotFound(new { message = "User Doesn't exist" });
+            if (rows == 0) return NotFound(new { message = "User Doesn't exist", data = false });
         }
 
-        return Ok(new { message = "Success" });
+        return Ok(new { message = "Success", data = true });
     }
 }

@@ -2,6 +2,7 @@
 #include "Subsystems/FriendSubsystem.h"
 #include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
 #include "Serialization/JsonReader.h"
+
 #include "Serialization/JsonSerializer.h"
 
 void UFriendsSubSystemHandlers::Init(UFriendSubsystem* InOwnerSubsystem)
@@ -29,6 +30,37 @@ void UFriendsSubSystemHandlers::HandleFriendsResponse(bool bSuccess, const FStri
 	OwnerSubsystem->OnFriendsListReceived.Broadcast(true, FriendsList);
 }
 
+void UFriendsSubSystemHandlers::HandleFriendRequestResponse(bool bSuccess, const FString& ResponseBody)
+{
+	FAPIDefaultResponseStructure Response;
+
+	if (!OwnerSubsystem)
+	{
+		return;
+	}
+
+	if (!bSuccess)
+	{
+			if (ResponseBody == FString())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
+				OwnerSubsystem->OnFriendsRequestSent.Broadcast(false, "omega error");
+				return;
+			}
+
+			TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
+			Response = ParseToDefaultResponse(Json);
+			
+			OwnerSubsystem->OnFriendsRequestSent.Broadcast(Response.bSuccess, Response.Message);
+			return;
+	}
+
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
+
+	Response = ParseToDefaultResponse(Json);
+	OwnerSubsystem->OnFriendsRequestSent.Broadcast(Response.bSuccess, Response.Message);
+}
+
 FUserInfoStruct UFriendsSubSystemHandlers::ParseToUserDataHandler(const TSharedPtr<FJsonObject>& FriendObj) const
 {
 	FUserInfoStruct FriendInfo;
@@ -43,6 +75,21 @@ FUserInfoStruct UFriendsSubSystemHandlers::ParseToUserDataHandler(const TSharedP
 	FriendObj->TryGetBoolField(TEXT("isOnline"), FriendInfo.IsOnline);
 
 	return FriendInfo;
+}
+
+FAPIDefaultResponseStructure UFriendsSubSystemHandlers::ParseToDefaultResponse(const TSharedPtr<FJsonObject>& InfoObject) const
+{
+	FAPIDefaultResponseStructure Info;
+
+	if (!InfoObject.IsValid())
+	{
+		return Info;
+	}
+
+	InfoObject->TryGetStringField(TEXT("message"), Info.Message);
+	InfoObject->TryGetBoolField(TEXT("data"), Info.bSuccess);
+
+	return Info;
 }
 
 TArray<FUserInfoStruct> UFriendsSubSystemHandlers::ParseToUserDataArrayHandler(const FString& ResponseBody, const TArray<FUserInfoStruct>& FallbackList)
