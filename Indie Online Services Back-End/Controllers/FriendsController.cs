@@ -77,7 +77,7 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
 
         if (alreadyExists) return Conflict(new { message = "A friend request or friendship already exists between these users.", data = false });
 
-        bool sent = await webclass.SendFriendRequest(request.userid, body.AdresseeId);
+        bool sent = await webclass.SendFriendRequest(request.userid, body.AdresseeId, context);
 
         await context.friends
             .AddAsync(new Friends() { RequesterId = request.userid,  AddresseeId = body.AdresseeId, Status = FriendshipStatus.pending });

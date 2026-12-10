@@ -13,7 +13,8 @@ class UFriendsSubSystemHandlers : public UObject {
 	GENERATED_BODY()
 public:
 	void Init(UFriendSubsystem* InOwnerSubsystem);
-	void HandleFriendsResponse(bool bSuccess, const FString& ResponseBody);
+	void HandleGetFriendsResponse(bool bSuccess, const FString& ResponseBody);
+	void HandleGetFriendRequestResponse(bool bSuccess, const FString& ResponseBody);
 	void HandleFriendRequestResponse(bool bSuccess, const FString& ResponseBody);
 private:
 	UPROPERTY()

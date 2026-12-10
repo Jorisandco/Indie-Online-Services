@@ -8,6 +8,7 @@
 #include "HandlerClasses/FriendsSubSystemHandlers.h"
 #include "FriendSubsystem.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestsReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendsListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestSent, bool, bSuccess, const FString&, message);
 
@@ -22,10 +23,14 @@ public:
 	void GetFriends();
 	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
 	void SendFriendRequest(const FString& userId);
+	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
+	void GetFriendRequests();
 	
 	// Blueprints bind to this event pin to receive FUserInfoStruct asynchronously
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnFriendsListReceived OnFriendsListReceived;
+	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
+	FOnFriendRequestsReceived OnFriendRequestsReceived;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnFriendRequestSent OnFriendsRequestSent;
 private:

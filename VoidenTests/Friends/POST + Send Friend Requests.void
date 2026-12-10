@@ -35,7 +35,7 @@ attrs:
   uid: d3cbdf2d-7c7d-41a0-b66a-40337f003731
   body: |-
     {
-      "AdresseeId": "3f267f79-10cf-4962-a104-66d5d4381fc3"
+      "AdresseeId": "9e91e752-347d-4ef8-917d-b22ee0ba2ec5"
     }
   pluginId: voiden-rest-api
   pluginVersion: 1.4.17

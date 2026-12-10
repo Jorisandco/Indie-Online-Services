@@ -31,7 +31,27 @@ void UFriendSubsystem::GetFriends()
 	FOnHttpRequestCompleted FriendsCallback;
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-list/%s"), *GameID  ,*UserId);
 
-	FriendsCallback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendsResponse);
+	FriendsCallback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendsResponse);
+
+	Helper->GETRequest(Endpoint, FriendsCallback);
+}
+
+void UFriendSubsystem::GetFriendRequests()
+{
+	FString UserId;
+	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
+	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
+
+	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	{
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
+	FOnHttpRequestCompleted FriendsCallback;
+	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-requests/%s"), *GameID  ,*UserId);
+
+	FriendsCallback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendRequestResponse);
 
 	Helper->GETRequest(Endpoint, FriendsCallback);
 }

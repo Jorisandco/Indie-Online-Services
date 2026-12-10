@@ -25,7 +25,7 @@ content:
     attrs:
       uid: 3ab842ed-51b9-4fae-b2cd-c286efcc3ecf
     content: "{{BASE_URL}}/Friends/{{GameId}}/delete-friend/{{UserId}}?DeletingFrie\
-      nd=9d1d38c8-0a3d-4b87-862f-b36a90ab5da7"
+      nd=9e91e752-347d-4ef8-917d-b22ee0ba2ec5"
 ---
 ```
 

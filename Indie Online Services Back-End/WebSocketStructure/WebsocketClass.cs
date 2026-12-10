@@ -1,5 +1,6 @@
 ﻿using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
+using Indie_Online_Services_Back_End.RequestModels.FriendsController;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
 using Indie_Online_Services_Back_End.WebSocketStructure.websocketModel;
@@ -187,23 +188,28 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             };
         }
 
-        public async Task<bool> SendFriendRequest(Guid senderId, Guid userId)
+        public async Task<bool> SendFriendRequest(Guid Sender, Guid userId, IndieOnlineServicesContext context)
         {
             WebSocketModel? user;
-            WebSocketModel? sender;
 
             lock (_lock)
             {
                 user = _connections.Find(c => c.playerId == userId);
-                sender = _connections.Find(c => c.playerId == senderId);
             }
 
-            if (sender is null || user is null || user.connection.State != WebSocketState.Open)
+            if (user is null || user.connection.State != WebSocketState.Open)
             {
                 return false;
             }
 
-            string message = $"{sender.displayName} sent you a friend request";
+            FriendsListItemReturnModel? sender = await context.users
+                .Where(u => u.user_id == Sender)
+                .Select(u => new FriendsListItemReturnModel(u.user_id, u.display_name, u.is_online))
+                .FirstOrDefaultAsync();
+
+            if (sender is null) return false;
+
+            string message = $"{sender.DisplayName} sent you a friend request";
             IndieWebsocketContext friendRequestContext = new()
             {
                 MessageData = message,

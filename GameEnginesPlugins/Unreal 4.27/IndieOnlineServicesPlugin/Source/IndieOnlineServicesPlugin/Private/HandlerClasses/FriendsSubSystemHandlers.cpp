@@ -10,9 +10,9 @@ void UFriendsSubSystemHandlers::Init(UFriendSubsystem* InOwnerSubsystem)
 	OwnerSubsystem = InOwnerSubsystem;
 }
 
-void UFriendsSubSystemHandlers::HandleFriendsResponse(bool bSuccess, const FString& ResponseBody)
+void UFriendsSubSystemHandlers::HandleGetFriendRequestResponse(bool bSuccess, const FString& ResponseBody)
 {
-	TArray<FUserInfoStruct> FriendsList;
+	TArray<FUserInfoStruct> FriendRequests;
 
 	if (!OwnerSubsystem)
 	{
@@ -22,12 +22,32 @@ void UFriendsSubSystemHandlers::HandleFriendsResponse(bool bSuccess, const FStri
 	if (!bSuccess)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
-		OwnerSubsystem->OnFriendsListReceived.Broadcast(false, FriendsList);
+		OwnerSubsystem->OnFriendRequestsReceived.Broadcast(false, FriendRequests);
 		return;
 	}
 
-	FriendsList = ParseToUserDataArrayHandler(ResponseBody, FriendsList);
-	OwnerSubsystem->OnFriendsListReceived.Broadcast(true, FriendsList);
+	FriendRequests = ParseToUserDataArrayHandler(ResponseBody, FriendRequests);
+	OwnerSubsystem->OnFriendRequestsReceived.Broadcast(true, FriendRequests);
+}
+
+void UFriendsSubSystemHandlers::HandleGetFriendsResponse(bool bSuccess, const FString& ResponseBody)
+{
+	TArray<FUserInfoStruct> FriendRequests;
+
+	if (!OwnerSubsystem)
+	{
+		return;
+	}
+
+	if (!bSuccess)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
+		OwnerSubsystem->OnFriendsListReceived.Broadcast(false, FriendRequests);
+		return;
+	}
+
+	FriendRequests = ParseToUserDataArrayHandler(ResponseBody, FriendRequests);
+	OwnerSubsystem->OnFriendsListReceived.Broadcast(true, FriendRequests);
 }
 
 void UFriendsSubSystemHandlers::HandleFriendRequestResponse(bool bSuccess, const FString& ResponseBody)
