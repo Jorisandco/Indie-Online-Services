@@ -64,7 +64,7 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
     }
 
     [HttpPost("send-friend-request/{userid:guid}")]
-    public async Task<ActionResult<IEnumerable<SendFriendRequestReturnModel>>> SendFriendRequest([FromRoute] SendFriendRequestRequestModelRoute request, SendFriendRequestRequestModelBody body)
+    public async Task<ActionResult<IEnumerable<SendFriendRequestReturnModel>>> SendFriendRequest([FromRoute] SendFriendRequestModelRoute request, SendFriendRequestRequestModelBody body)
     {
         if (request.userid == body.AdresseeId) return BadRequest("You cannot send a friend request to yourself.");
 
@@ -86,6 +86,39 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
 
         _logger.LogInformation($"{request.userid} send friend request successfully");
 
-        return Ok("Success");
+        return Ok(new { message = "Success" });
+    }
+
+    [HttpDelete("delete-friend/{userid:guid}")]
+    public async Task<ActionResult<IEnumerable<object>>> DeleteFriend([FromRoute] DeleteFriendRequestModelRoute Routerequest, [FromQuery]DeleteFriendRequestModelQuery request)
+    {
+        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
+        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
+        if (request.DeletingFriend == Routerequest.userid) return BadRequest(new { message = "You cannot remove yourself as a friend." });
+
+        int rowsTotal = await context.friends
+            .Where(f =>((f.RequesterId == Routerequest.userid && f.AddresseeId == request.DeletingFriend) || (f.RequesterId == request.DeletingFriend && f.AddresseeId == Routerequest.userid)))
+            .ExecuteDeleteAsync();
+
+        if (rowsTotal == 0) return NotFound(new { message = "Friendship not found." });
+
+        return Ok(new { message = "FriendDeleted" });
+    }
+
+    [HttpPut("accept-friend-request/{userid:guid}")]
+    public async Task<ActionResult<IEnumerable<object>>> AcceptFriendRequest([FromRoute] AcceptFriendRequestModelRoute Routerequest, [FromQuery] AcceptFriendRequestModelQuery request)
+    {
+        if (Routerequest.userid == request.RequesterId) return BadRequest("You cannot send a friend request to yourself.");
+
+        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
+        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
+
+        int rows = await context.friends
+            .Where(f => f.RequesterId == request.RequesterId && f.AddresseeId == Routerequest.userid)
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.Status, FriendshipStatus.accepted));
+
+        if (rows == 0) return NotFound(new { message = "No friend Request by this user exists" });
+
+        return Ok(new { message = "Success" });
     }
 }
