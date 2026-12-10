@@ -4,11 +4,14 @@ using System.ComponentModel.DataAnnotations;
 namespace Indie_Online_Services_Back_End.RequestModels.UserController;
 
 public record RegisterRequestModel(
-    [Required][FromRoute] string GameId,
-    [Required][Range(8, 25)] string DisplayName,
-    [Required][Range(8, 20)] string Password,
-    [Required][Range(8, 20)] string PasswordCheck
+    [Required][FromRoute] string GameId
  );
+
+public record RegisterRequestModelBody(
+            [FromBody][Required][StringLength(25, MinimumLength = 4)] string DisplayName,
+            [FromBody][Required][StringLength(40, MinimumLength = 4)] string Password,
+            [FromBody][Required][StringLength(40, MinimumLength = 4)] string PasswordCheck
+    );
 
 public record RegisterReturnModel(
     [Required] Guid Playerid,

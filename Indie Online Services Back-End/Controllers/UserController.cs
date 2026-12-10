@@ -9,18 +9,18 @@ using Microsoft.EntityFrameworkCore;
 namespace Indie_Online_Services_Back_End.Controllers;
 
 [ApiController]
-[Route("api/[controller]/{gameId}")]
-public class UserController(IndieOnlineServicesContext context, SettingsLoader settingsLoader, ILogger<FriendsController> _logger) : ControllerBase
+[Route("api/[controller]/{GameId}")]
+public class UserController(IndieOnlineServicesContext context, SettingsLoader settingsLoader, ILogger<UserController> _logger) : ControllerBase
 {
-    [HttpGet("user-is-loggedin/{userId:Guid}")]
-    public async Task<ActionResult<IEnumerable<IsUserLoggedInReturnModel>>> IsUserLoggedIn(IsUserLoggedInRequestModel Request)
+    [HttpGet("user-is-loggedin/{UserId:Guid}")] // just checks if it exists in db because expirable tokens aren't fun for games 
+    public async Task<ActionResult<IEnumerable<IsUserLoggedInReturnModel>>> IsUserLoggedIn([FromRoute]IsUserLoggedInRequestModel Request)
     {
         ValidationReturn Game = ControllerValidation.DoesGameExist(settingsLoader, Request.GameId);
 
         if (!Game.Success) return NotFound(Game.Message); 
 
         IsUserLoggedInReturnModel? UserCheck = await context.users
-            .Where(u => u.user_id == Request.user_id)
+            .Where(u => u.user_id == Request.UserId)
             .Select(u => new IsUserLoggedInReturnModel(u.user_id, u.display_name))
             .FirstOrDefaultAsync();
 
@@ -30,9 +30,9 @@ public class UserController(IndieOnlineServicesContext context, SettingsLoader s
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<IEnumerable<LoginReturnModel>>> Login(LoginRequestModel request)
+    public async Task<ActionResult<IEnumerable<LoginReturnModel>>> Login([FromRoute]LoginRequestModelRoute Routerequest, LoginRequestModelBody request)
     {
-        ValidationReturn Game = ControllerValidation.DoesGameExist(settingsLoader, request.GameId);
+        ValidationReturn Game = ControllerValidation.DoesGameExist(settingsLoader, Routerequest.GameId);
 
         if (!Game.Success) return NotFound(Game.Message);
 
@@ -43,7 +43,7 @@ public class UserController(IndieOnlineServicesContext context, SettingsLoader s
 
         if(user == null) return NotFound();
 
-        if (!Encryption.HandleIsValidPassword(user.password, request.Password)) return Unauthorized();
+        if (!Encryption.HandleIsValidPassword(user.password, request.Password)) return Unauthorized("Wrong Login Info");
 
         LoginReturnModel? userInformation = new(user.user_id, user.display_name);
             
@@ -51,9 +51,9 @@ public class UserController(IndieOnlineServicesContext context, SettingsLoader s
     }
 
     [HttpPost("register")]
-    public async Task<ActionResult<IEnumerable<RegisterReturnModel>>> Register(RegisterRequestModel request)
+    public async Task<ActionResult<IEnumerable<RegisterReturnModel>>> Register([FromRoute]RegisterRequestModel Routerequest, RegisterRequestModelBody request)
     {
-        ValidationReturn Game = ControllerValidation.DoesGameExist(settingsLoader, request.GameId);
+        ValidationReturn Game = ControllerValidation.DoesGameExist(settingsLoader, Routerequest.GameId);
 
         if (!Game.Success) return NotFound(Game.Message);
         if (request.Password != request.PasswordCheck) return BadRequest(new { message = "passwords are not Equal" });
@@ -82,15 +82,15 @@ public class UserController(IndieOnlineServicesContext context, SettingsLoader s
         return Ok(new RegisterReturnModel(newUser.user_id, newUser.display_name));
     }
 
-    [HttpGet("get-users-by-name/{DisplayName}")]
-    public async Task<ActionResult<List<GetUsersReturnModel>>> GetUsers(GetUsersRequestModel request)
+    [HttpGet("get-users-by-name")]
+    public async Task<ActionResult<List<GetUsersReturnModel>>> GetUsers([FromRoute]GetUsersRequestModelRoute Routerequest, [FromQuery]GetUsersRequestModelQuery request)
     {
-        var game = ControllerValidation.DoesGameExist(settingsLoader, request.GameId);
+        var game = ControllerValidation.DoesGameExist(settingsLoader, Routerequest.GameId);
         if (!game.Success)
             return NotFound(game.Message);
 
         List<GetUsersReturnModel> foundUsers = await context.users
-            .Where(u => u.display_name.Contains(request.DisplayName)) // or == searchName for exact match
+            .Where(u => u.display_name.Contains(request.DisplayName) || u.display_name == request.DisplayName) // or == searchName for exact match
             .Select(u => new GetUsersReturnModel(u.user_id, u.display_name, u.is_online))
             .ToListAsync();
 
