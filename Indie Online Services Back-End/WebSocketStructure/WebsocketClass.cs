@@ -208,8 +208,9 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                 .FirstOrDefaultAsync();
 
             if (sender is null) return false;
+            string UserSenderData = Newtonsoft.Json.JsonConvert.SerializeObject(sender);
+            string message = UserSenderData ?? $"{sender.DisplayName} sent you a friend request";
 
-            string message = $"{sender.DisplayName} sent you a friend request";
             IndieWebsocketContext friendRequestContext = new()
             {
                 MessageData = message,
