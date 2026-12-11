@@ -13,6 +13,6 @@ public record LoginRequestModelBody(
  );
 
 public record LoginReturnModel(
-    [Required] Guid Playerid,
+    [Required] Guid UserId,
     [Required] string DisplayName
  );

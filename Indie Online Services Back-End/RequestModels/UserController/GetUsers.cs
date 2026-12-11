@@ -11,7 +11,7 @@ public record GetUsersRequestModelQuery(
  );
 
 public record GetUsersReturnModel(
-    [Required] Guid Playerid,
+    [Required] Guid UserId,
     [Required] string DisplayName,
     [Required] bool IsOnline
  );

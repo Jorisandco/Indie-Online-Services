@@ -9,6 +9,6 @@ public record IsUserLoggedInRequestModel(
  );
 
 public record IsUserLoggedInReturnModel(
-    [Required] Guid Playerid,
+    [Required] Guid UserID,
     string DisplayName
  );

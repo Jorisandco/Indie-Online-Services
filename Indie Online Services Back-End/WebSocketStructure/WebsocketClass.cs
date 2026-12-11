@@ -22,16 +22,16 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             Guid PartyId,
             Guid GameID,
             WebSocket _connection,
-            Guid playerId,
+            Guid UserId,
             string _displayname,
             string _currentChannel,
             byte[] _buffer)
         {
             lock (_lock)
             {
-                int previousCount = _connections.Count(c => c.playerId == playerId && !c.IsDisposed);
+                int previousCount = _connections.Count(c => c.UserId == UserId && !c.IsDisposed);
 
-                var model = new WebSocketModel(GameID, PartyId, playerId, null)
+                var model = new WebSocketModel(GameID, PartyId, UserId, null)
                 {
                     displayName = _displayname,
                     currentChannel = _currentChannel,
@@ -41,7 +41,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 
                 _connections.Add(model);
 
-                int currentCount = _connections.Count(c => c.playerId == playerId && !c.IsDisposed);
+                int currentCount = _connections.Count(c => c.UserId == UserId && !c.IsDisposed);
 
                 return (previousCount == 0 && currentCount > 0)
                     ? PresenceTransition.WentOnline
@@ -75,7 +75,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                 foreach (Guid friendId in friends)
                 {
 
-                    WebSocketModel? connection = _connections.Find(c => c.playerId == friendId);
+                    WebSocketModel? connection = _connections.Find(c => c.UserId == friendId);
                     if (connection == null) continue;
 
                     friendConnections.Add(connection);
@@ -101,11 +101,11 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                     return PresenceTransition.None;
                 }
 
-                affectedUserId = Connection.playerId;
+                affectedUserId = Connection.UserId;
                 Connection.Dispose();
                 _connections.Remove(Connection);
 
-                remainingCount = _connections.Count(c => c.playerId == affectedUserId.Value && !c.IsDisposed);
+                remainingCount = _connections.Count(c => c.UserId == affectedUserId.Value && !c.IsDisposed);
             }
 
             return remainingCount == 0
@@ -127,7 +127,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             return Encoding.UTF8.GetBytes(json);
         }
 
-        public IndieWebsocketContext GetTextMessageTranslation(string Message, GameSpecificSettings settings, Guid playerId)
+        public IndieWebsocketContext GetTextMessageTranslation(string Message, GameSpecificSettings settings, Guid UserId)
         {
             if (string.IsNullOrWhiteSpace(Message))
             {
@@ -145,9 +145,9 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                 throw new FormatException("Invalid JSON message format.", ex);
             }
 
-            if (chatMessage is null || playerId == Guid.Empty)
+            if (chatMessage is null || UserId == Guid.Empty)
             {
-                throw new Exception("Not a valid playerID.");
+                throw new Exception("Not a valid UserId.");
             }
 
             if (!chatMessage.TryGetValue("currentChannel", out string? Channel) ||
@@ -167,7 +167,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             WebSocketModel? connection;
             lock (_lock)
             {
-                connection = _connections.Find(c => c.playerId == playerId);
+                connection = _connections.Find(c => c.UserId == UserId);
             }
 
             if (connection is null)
@@ -194,7 +194,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 
             lock (_lock)
             {
-                user = _connections.Find(c => c.playerId == userId);
+                user = _connections.Find(c => c.UserId == userId);
             }
 
             if (user is null || user.connection.State != WebSocketState.Open)
@@ -233,7 +233,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
         {
             lock (_lock)
             {
-                int connectionIndex = _connections.FindIndex(c => c.playerId == userId);
+                int connectionIndex = _connections.FindIndex(c => c.UserId == userId);
                 if (connectionIndex == -1)
                 {
                     _logger.LogWarning("No player {UserId} found in connections when setting channel {Channel}.", userId, newChannel);
@@ -258,7 +258,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 
             lock (_lock)
             {
-                int requestUserIndex = _connections.FindIndex(c => c.playerId == userId);
+                int requestUserIndex = _connections.FindIndex(c => c.UserId == userId);
                 if (requestUserIndex != -1)
                 {
                     _connections[requestUserIndex].RecieverId = reciever;
@@ -274,7 +274,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 
             lock (_lock)
             {
-                userConnection = _connections.Find(c => c.playerId == userId);
+                userConnection = _connections.Find(c => c.UserId == userId);
                 if (userConnection is null)
                 {
                     return false;
@@ -363,7 +363,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                     lock (_lock)
                     {
                         intendedReceiversDm = _connections
-                            .FindAll(ir => userConnection.RecieverId.HasValue && ir.playerId == userConnection.RecieverId.Value)
+                            .FindAll(ir => userConnection.RecieverId.HasValue && ir.UserId == userConnection.RecieverId.Value)
                             .ToList();
                     }
 
@@ -447,7 +447,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to send WebSocket message to player {PlayerId}.", target.playerId);
+                _logger.LogWarning(ex, "Failed to send WebSocket message to player {UserId}.", target.UserId);
                 return false;
             }
             finally

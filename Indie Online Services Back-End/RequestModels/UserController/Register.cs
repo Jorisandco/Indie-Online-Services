@@ -14,6 +14,6 @@ public record RegisterRequestModelBody(
     );
 
 public record RegisterReturnModel(
-    [Required] Guid Playerid,
+    [Required] Guid UserId,
     [Required] string DisplayName
  );
