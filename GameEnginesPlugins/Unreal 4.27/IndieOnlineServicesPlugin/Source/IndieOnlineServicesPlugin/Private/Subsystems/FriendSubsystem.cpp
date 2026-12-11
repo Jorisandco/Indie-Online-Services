@@ -33,7 +33,7 @@ void UFriendSubsystem::GetFriends()
 
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendsResponse);
 
-	Helper->GETRequest(Endpoint, CallBack);
+	Helper->GETRequest(*Endpoint, CallBack);
 }
 
 void UFriendSubsystem::GetFriendRequests()
@@ -53,7 +53,7 @@ void UFriendSubsystem::GetFriendRequests()
 
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendRequestResponse);
 
-	Helper->GETRequest(Endpoint, CallBack);
+	Helper->GETRequest(*Endpoint, CallBack);
 }
 
 void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
@@ -78,12 +78,10 @@ void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
 
 	FString RequestBody;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&RequestBody);
-	FJsonSerializer::Serialize(PayloadObject.ToSharedRef(), Writer);
-
-	UE_LOG(LogTemp, Warning, TEXT("RequestBody: %s"), *RequestBody);
+	FJsonSerializer::Serialize(PayloadObject.ToSharedRef(), *Writer);
 
 	const FString EncodedGameId = FGenericPlatformHttp::UrlEncode(Settings->GameId);
-	const FString EncodedUserId = FGenericPlatformHttp::UrlEncode(UserId);
+	const FString EncodedUserId = FGenericPlatformHttp::UrlEncode(*UserId);
 	const FString Endpoint = FString::Printf(
 		TEXT("/api/Friends/%s/send-friend-request/%s"),
 		*EncodedGameId,
@@ -92,7 +90,7 @@ void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
 	FOnHttpRequestCompleted CallBack;
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendRequestResponse);
 
-	Helper->POSTRequest(Endpoint, RequestBody ,CallBack);
+	Helper->POSTRequest(*Endpoint, *RequestBody ,CallBack);
 }
 
 void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& FriendId) {
@@ -119,12 +117,12 @@ void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& Fri
 		const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/accept-friend-request/%s"), *GameID, *UserId);
 		const FString EndpointWithQuery = FString::Printf(TEXT("%s?RequesterId=%s"), *Endpoint, *FriendId);
 
-		Helper->PUTRequest(EndpointWithQuery, Callback);
+		Helper->PUTRequest(*EndpointWithQuery, Callback);
 		return;
 	}
 
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/delete-friend/%s"), *GameID, *UserId);
 	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DeletingFriend=%s"), *Endpoint, *FriendId);
 
-	Helper->DELETERequest(Endpoint, Callback);
+	Helper->DELETERequest(*EndpointWithQuery, Callback);
 }

@@ -67,35 +67,41 @@ void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSucce
 	FAPIDefaultResponseStructure Response;
 
 	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+		UE_LOG(LogTemp, Warning, TEXT("Got here"));
+
+		if (ResponseBody == FString())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Got here"));
-
-			if (ResponseBody == FString())
-			{
-				UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
-				OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
-				return;
-			}
-
-			TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
-			Response = ParseToDefaultResponse(Json);
-
-			OwnerSubsystem->OnFriendRequestResponded.Broadcast(Response.bSuccess, Response.Message);
+			UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
+			OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
 			return;
 		}
 
 		TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
-		if(Json != NULL)
+		Response = ParseToDefaultResponse(Json);
+
+		if (Json != NULL)
 		{
 			Response = ParseToDefaultResponse(Json);
 			OwnerSubsystem->OnFriendRequestResponded.Broadcast(Response.bSuccess, Response.Message);
 			return;
 		}
-		UE_LOG(LogTemp, Warning, TEXT("Got here"));
 
 		UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
 		OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
+		return;
 	}
+
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
+
+	if (Json != NULL)
+	{
+		Response = ParseToDefaultResponse(Json);
+		OwnerSubsystem->OnFriendRequestResponded.Broadcast(Response.bSuccess, Response.Message);
+		return;
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
+	OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
 }
 
 FUserInfoStruct UFriendsSubSystemHandlers::ParseToUserDataHandler(const TSharedPtr<FJsonObject>& FriendObj) const
