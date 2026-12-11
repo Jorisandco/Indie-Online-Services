@@ -152,6 +152,30 @@ void UFriendSubsystem::DeleteFriend(const FString& FriendId) {
 	Helper->DELETERequest(*EndpointWithQuery, Callback);
 }
 
+void UFriendSubsystem::SearchUsers(const FString& SearchString) {
+	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
+	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
+
+	if (!Helper || !SubSystemHandlers)
+	{
+		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Request");
+		return;
+	}
+
+	if (SearchString == FString()) {
+		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Request");
+		return;
+	}
+
+	FOnHttpRequestCompleted Callback;
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleSearchUserResponse);
+
+	const FString Endpoint = FString::Printf(TEXT("/api/User/%s/get-users-by-name"), *GameID);
+	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DisplayName=%s"), *Endpoint, *SearchString);
+
+	Helper->GETRequest(*EndpointWithQuery, Callback);
+}
+
 void UFriendSubsystem::BlockAction(const bool blocking, const FString& FriendId) {
 	FString UserId;
 	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;

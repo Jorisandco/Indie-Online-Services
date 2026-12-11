@@ -7,7 +7,7 @@ public record GetUsersRequestModelRoute(
     [Required][FromRoute] string GameId
 );
 public record GetUsersRequestModelQuery(
-    [Required][StringLength(25)][FromQuery]string DisplayName
+    [Required][StringLength(25, MinimumLength =1)][FromQuery]string DisplayName
  );
 
 public record GetUsersReturnModel(

@@ -19,6 +19,7 @@ public:
 	void HandleFriendRequestRespondedResponse(bool bSuccess, const FString& ResponseBody);
 	void HandleFriendBlockActionResponse(bool bSuccess, const FString& ResponseBody);
 	void HandleFriendDeletedResponse(bool bSuccess, const FString& ResponseBody);
+	void HandleSearchUserResponse(bool bSuccess, const FString& ResponseBody);
 private:
 	UPROPERTY()
 	UFriendSubsystem* OwnerSubsystem = nullptr;

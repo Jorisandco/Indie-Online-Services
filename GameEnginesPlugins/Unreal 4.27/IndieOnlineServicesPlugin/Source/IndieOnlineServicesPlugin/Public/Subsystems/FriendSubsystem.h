@@ -9,6 +9,7 @@
 #include "FriendSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestsReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnUserListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendsListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestSent, bool, bSuccess, const FString&, message);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestResponded, bool, bSuccess, const FString&, message);
@@ -33,11 +34,15 @@ public:
 	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
 	void DeleteFriend(const FString& FriendId);
 	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
+	void SearchUsers(const FString& SearchString);
+	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
 	void BlockAction(const bool blocking, const FString& FriendId);
 	
 	// Blueprints bind to this event pin to receive FUserInfoStruct asynchronously
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnFriendsListReceived OnFriendsListReceived;
+	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
+	FOnUserListReceived OnUserListReceived;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnFriendRequestsReceived OnFriendRequestsReceived;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends") 

@@ -14,7 +14,7 @@ void UFriendsSubSystemHandlers::HandleGetFriendRequestResponse(bool bSuccess, co
 {
 	TArray<FUserInfoStruct> FriendRequests;
 
-	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
 		OwnerSubsystem->OnFriendRequestsReceived.Broadcast(false, FriendRequests);
 		return;
 	}
@@ -27,7 +27,7 @@ void UFriendsSubSystemHandlers::HandleGetFriendsResponse(bool bSuccess, const FS
 {
 	TArray<FUserInfoStruct> FriendRequests;
 
-	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
 		OwnerSubsystem->OnFriendsListReceived.Broadcast(false, FriendRequests);
 		return;
 	}
@@ -36,11 +36,25 @@ void UFriendsSubSystemHandlers::HandleGetFriendsResponse(bool bSuccess, const FS
 	OwnerSubsystem->OnFriendsListReceived.Broadcast(true, FriendRequests);
 }
 
+void UFriendsSubSystemHandlers::HandleSearchUserResponse(bool bSuccess, const FString& ResponseBody)
+{
+	TArray<FUserInfoStruct> Users;
+
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
+		UE_LOG(LogTemp, Warning, TEXT("%s"), *ResponseBody)
+		OwnerSubsystem->OnUserListReceived.Broadcast(false, Users);
+		return;
+	}
+
+	Users = ParseToUserDataArrayHandler(ResponseBody, Users);
+	OwnerSubsystem->OnUserListReceived.Broadcast(true, Users);
+}
+
 void UFriendsSubSystemHandlers::HandleFriendRequestResponse(bool bSuccess, const FString& ResponseBody)
 {
 	FAPIDefaultResponseStructure Response;
 
-	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
 		{
 			if (ResponseBody == FString())
 			{
@@ -66,7 +80,7 @@ void UFriendsSubSystemHandlers::HandleFriendRequestResponse(bool bSuccess, const
 void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSuccess, const FString& ResponseBody) {
 	FAPIDefaultResponseStructure Response;
 
-	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
 		if (ResponseBody == FString())
 		{
 			UE_LOG(LogTemp, Warning, TEXT("FriendRequest HTTP request failed."));
@@ -105,7 +119,7 @@ void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSucce
 void UFriendsSubSystemHandlers::HandleFriendBlockActionResponse(bool bSuccess, const FString& ResponseBody) {
 	FAPIDefaultResponseStructure Response;
 
-	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
 		if (ResponseBody == FString())
 		{
 			UE_LOG(LogTemp, Warning, TEXT("FriendRequest HTTP request failed."));
@@ -144,7 +158,7 @@ void UFriendsSubSystemHandlers::HandleFriendBlockActionResponse(bool bSuccess, c
 void UFriendsSubSystemHandlers::HandleFriendDeletedResponse(bool bSuccess, const FString& ResponseBody) {
 	FAPIDefaultResponseStructure Response;
 
-	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
 		if (ResponseBody == FString())
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Friend Deletion HTTP request failed."));
@@ -189,7 +203,7 @@ FUserInfoStruct UFriendsSubSystemHandlers::ParseToUserDataHandler(const TSharedP
 		return FriendInfo;
 	}
 
-	FriendObj->TryGetStringField(TEXT("playerid"), FriendInfo.UserId);
+	FriendObj->TryGetStringField(TEXT("UserId"), FriendInfo.UserId);
 	FriendObj->TryGetStringField(TEXT("displayName"), FriendInfo.DisplayName);
 	FriendObj->TryGetBoolField(TEXT("isOnline"), FriendInfo.IsOnline);
 
