@@ -16,6 +16,7 @@ public:
 	void HandleGetFriendsResponse(bool bSuccess, const FString& ResponseBody);
 	void HandleGetFriendRequestResponse(bool bSuccess, const FString& ResponseBody);
 	void HandleFriendRequestResponse(bool bSuccess, const FString& ResponseBody);
+	void HandleFriendRequestRespondedResponse(bool bSuccess, const FString& ResponseBody);
 private:
 	UPROPERTY()
 	UFriendSubsystem* OwnerSubsystem = nullptr;

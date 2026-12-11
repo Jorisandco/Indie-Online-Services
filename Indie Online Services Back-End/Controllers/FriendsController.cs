@@ -109,6 +109,11 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
     public async Task<ActionResult<IEnumerable<object>>> AcceptFriendRequest([FromRoute] AcceptFriendRequestModelRoute Routerequest, [FromQuery] AcceptFriendRequestModelQuery request)
     {
         if (Routerequest.userid == request.RequesterId) return BadRequest("You cannot send a friend request to yourself.");
+        if (await context.friends.AnyAsync(f => 
+        ((f.AddresseeId == Routerequest.userid || f.RequesterId == request.RequesterId) ||
+        (f.AddresseeId == request.RequesterId| f.RequesterId == Routerequest.userid))
+        && f.Status == FriendshipStatus.accepted))
+            return BadRequest(new { message = "You are Already friends with this person", data = false });
 
         ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
         if (!DefaultCheck.Success) return BadRequest(new {message = DefaultCheck.Message, data = false });

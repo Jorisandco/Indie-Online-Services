@@ -28,12 +28,12 @@ void UFriendSubsystem::GetFriends()
 		return;
 	}
 
-	FOnHttpRequestCompleted FriendsCallback;
+	FOnHttpRequestCompleted CallBack;
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-list/%s"), *GameID  ,*UserId);
 
-	FriendsCallback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendsResponse);
+	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendsResponse);
 
-	Helper->GETRequest(Endpoint, FriendsCallback);
+	Helper->GETRequest(Endpoint, CallBack);
 }
 
 void UFriendSubsystem::GetFriendRequests()
@@ -48,12 +48,12 @@ void UFriendSubsystem::GetFriendRequests()
 		return;
 	}
 
-	FOnHttpRequestCompleted FriendsCallback;
+	FOnHttpRequestCompleted CallBack;
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-requests/%s"), *GameID  ,*UserId);
 
-	FriendsCallback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendRequestResponse);
+	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendRequestResponse);
 
-	Helper->GETRequest(Endpoint, FriendsCallback);
+	Helper->GETRequest(Endpoint, CallBack);
 }
 
 void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
@@ -89,8 +89,42 @@ void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
 		*EncodedGameId,
 		*EncodedUserId);
 
-	FOnHttpRequestCompleted FriendsCallback;
-	FriendsCallback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendRequestResponse);
+	FOnHttpRequestCompleted CallBack;
+	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendRequestResponse);
 
-	Helper->POSTRequest(Endpoint, RequestBody ,FriendsCallback);
+	Helper->POSTRequest(Endpoint, RequestBody ,CallBack);
+}
+
+void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& FriendId) {
+	FString UserId;
+	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
+	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
+
+	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	{
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
+	if (FriendId == FString()) {
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
+	FOnHttpRequestCompleted Callback;
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse);
+
+	if (accept)
+	{
+		const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/accept-friend-request/%s"), *GameID, *UserId);
+		const FString EndpointWithQuery = FString::Printf(TEXT("%s?RequesterId=%s"), *Endpoint, *FriendId);
+
+		Helper->PUTRequest(EndpointWithQuery, Callback);
+		return;
+	}
+
+	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/delete-friend/%s"), *GameID, *UserId);
+	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DeletingFriend=%s"), *Endpoint, *FriendId);
+
+	Helper->DELETERequest(Endpoint, Callback);
 }
