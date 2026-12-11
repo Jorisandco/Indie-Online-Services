@@ -14,7 +14,9 @@ class UIndieOnlineServices_RequestClass : public UObject
     GENERATED_BODY()
 
 public:
+    void PUTRequest(const FString& RequestEndPoint, const FOnHttpRequestCompleted& OnComplete);
     void GETRequest(const FString& RequestEndPoint, const FOnHttpRequestCompleted& OnComplete);
+    void DELETERequest(const FString& RequestEndPoint, const FOnHttpRequestCompleted& OnComplete);
     void POSTRequest(const FString& RequestEndPoint, const FString& JSONData, const FOnHttpRequestCompleted& OnComplete);
 private:
         void OnGetRequestComplete(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful, FOnHttpRequestCompleted OnComplete);

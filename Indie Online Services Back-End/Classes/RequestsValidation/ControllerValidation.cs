@@ -10,7 +10,7 @@ namespace Indie_Online_Services_Back_End.Classes.RequestsValidation
         public required string Message { get; set; }
     }
 
-    public static class FriendsControllerValidation
+    public static class ControllerValidation
     {
         public static async Task<ValidationReturn> DefaultFriendValidation(SettingsLoader settingsLoader, string gameId, IndieOnlineServicesContext context, Guid userid)
         {
@@ -35,12 +35,11 @@ namespace Indie_Online_Services_Back_End.Classes.RequestsValidation
         {
             if (userid == Guid.Empty) return new ValidationReturn() { Message = "user not logged in", Success = false };
 
-            Users user = await context.users
+            Users? user = await context.users
                 .AsNoTracking()
-                .FirstOrDefaultAsync(u => userid == u.user_id) ??
-                new Users() { user_id = Guid.Empty, display_name = "user not found", is_online = false };
+                .FirstOrDefaultAsync(u => userid == u.user_id);
 
-            if (user.user_id == Guid.Empty) new ValidationReturn() { Message = "user does not exist", Success = false };
+            if (user is null) new ValidationReturn() { Message = "user does not exist", Success = false };
 
             return new ValidationReturn() { Message = "User is Valid", Success = true};
         }

@@ -6,7 +6,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure.websocketModel
     {
         public Guid SessionId; // can be empty if not in a game
         public Guid PartyId;// can be empty if not it a party
-        public Guid playerId; // always required
+        public Guid UserId; // always required
         public Guid? RecieverId;
         public string? team;
         public required string displayName; // always required
@@ -17,11 +17,11 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure.websocketModel
         public SemaphoreSlim SendLock { get; } = new(1, 1);
         private bool _disposed;
 
-        public WebSocketModel(Guid _sessionId, Guid _partyId, Guid _playerId, Guid? recieverId)
+        public WebSocketModel(Guid _sessionId, Guid _partyId, Guid _UserId, Guid? recieverId)
         {
             SessionId = _sessionId;
             PartyId = _partyId;
-            playerId = _playerId;
+            UserId = _UserId;
             RecieverId = recieverId;
         }
 

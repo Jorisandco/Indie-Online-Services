@@ -47,26 +47,26 @@
 	return Helper;
 }
 
-TSharedPtr<FJsonObject> UCommonHandlerFunctionLibrary::ValidateJSONString(const FString& MessageString) {
-	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(MessageString);
+TSharedPtr<FJsonObject> UCommonHandlerFunctionLibrary::ValidateJSONString(const FString& JSON_String) {
+	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JSON_String);
 	TSharedPtr<FJsonValue> JsonValue;
 
 	if (!FJsonSerializer::Deserialize(Reader, JsonValue) || !JsonValue.IsValid())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Failed to deserialize JSONValue JSON: %s"), *MessageString);
+		UE_LOG(LogTemp, Warning, TEXT("Failed to deserialize JSONValue JSON: %s"), *JSON_String);
 		return NULL;
 	}
 
 	if (!JsonValue.IsValid() || JsonValue->Type != EJson::Object)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("JSONValue root is not an object: %s"), *MessageString);
+		UE_LOG(LogTemp, Warning, TEXT("JSONValue root is not an object: %s"), *JSON_String);
 		return NULL;
 	}
 
 	const TSharedPtr<FJsonObject> JSONObj = JsonValue->AsObject();
 	if (!JSONObj.IsValid())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Failed to convert WebSocket JSON value to FJsonObject: %s"), *MessageString);
+		UE_LOG(LogTemp, Warning, TEXT("Failed to convert WebSocket JSON value to FJsonObject: %s"), *JSON_String);
 		return NULL;
 	}
 
@@ -88,4 +88,33 @@ TSharedPtr<FJsonObject> UCommonHandlerFunctionLibrary::ValidateJSONValueArray(co
 	}
 
 	return JSONObj;
+}
+
+FUserInfoStruct UCommonHandlerFunctionLibrary::ParseJSONStringToUserInfo(const FString& dataString) {
+	FUserInfoStruct infoStruct;
+	TSharedPtr<FJsonObject> DataObject = ValidateJSONString(*dataString);
+
+	if (DataObject == NULL) return infoStruct;
+
+	DataObject->TryGetStringField(TEXT("playerid"), infoStruct.UserId);
+	DataObject->TryGetStringField(TEXT("displayName"), infoStruct.DisplayName);
+	DataObject->TryGetBoolField(TEXT("isOnline"), infoStruct.IsOnline);
+
+	return infoStruct;
+}
+
+bool UCommonHandlerFunctionLibrary::isValidReponseDefault(bool bSuccess, UGameInstanceSubsystem* OwnerSubsystem) {
+	if (!OwnerSubsystem)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("HTTP request failed."));
+		return false;
+	}
+
+	if (!bSuccess)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("HTTP request failed."));
+		return false;
+	}
+
+	return true;
 }

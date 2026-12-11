@@ -73,7 +73,7 @@ void UWebSocketSubSystemHandlers::BroadCastMessage(const FString& MessageString)
 		return;
 	}
 
-	const TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(MessageString);
+	const TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(*MessageString);
 	if (!MessageValues.IsValid())
 	{
 		return;

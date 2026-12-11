@@ -43,6 +43,24 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Indie_Online_Services_Back_End.Models.HasBlocked", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BlockedId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "BlockedId");
+
+                    b.HasIndex("BlockedId", "UserId");
+
+                    b.ToTable("has_blocked", t =>
+                        {
+                            t.HasCheckConstraint("CK_Blocked_NotSelf", "\"BlockedId\" <> \"UserId\"");
+                        });
+                });
+
             modelBuilder.Entity("Indie_Online_Services_Back_End.Models.Users", b =>
                 {
                     b.Property<Guid>("user_id")
@@ -56,7 +74,14 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
                     b.Property<bool>("is_online")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("password")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("user_id");
+
+                    b.HasIndex("display_name")
+                        .IsUnique();
 
                     b.ToTable("users");
                 });
@@ -66,7 +91,7 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
                     b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Addressee")
                         .WithMany("ReceivedFriendRequests")
                         .HasForeignKey("AddresseeId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Requester")
@@ -80,8 +105,31 @@ namespace Indie_Online_Services_Back_End.Database.Migrations
                     b.Navigation("Requester");
                 });
 
+            modelBuilder.Entity("Indie_Online_Services_Back_End.Models.HasBlocked", b =>
+                {
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "Blocked")
+                        .WithMany("BlockedByUsers")
+                        .HasForeignKey("BlockedId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Indie_Online_Services_Back_End.Models.Users", "User")
+                        .WithMany("BlockedUsers")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Blocked");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Indie_Online_Services_Back_End.Models.Users", b =>
                 {
+                    b.Navigation("BlockedByUsers");
+
+                    b.Navigation("BlockedUsers");
+
                     b.Navigation("ReceivedFriendRequests");
 
                     b.Navigation("SentFriendRequests");
