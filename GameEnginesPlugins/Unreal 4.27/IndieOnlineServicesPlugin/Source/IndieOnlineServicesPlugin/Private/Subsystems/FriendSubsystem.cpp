@@ -151,3 +151,37 @@ void UFriendSubsystem::DeleteFriend(const FString& FriendId) {
 
 	Helper->DELETERequest(*EndpointWithQuery, Callback);
 }
+
+void UFriendSubsystem::BlockAction(const bool blocking, const FString& FriendId) {
+	FString UserId;
+	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
+	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
+
+	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	{
+		OnFriendRequestResponded.Broadcast(false, "Couldn't block or unblock friend");
+		return;
+	}
+
+	if (FriendId == FString()) {
+		OnFriendRequestResponded.Broadcast(false, "FriendId not Given");
+		return;
+	}
+
+	FOnHttpRequestCompleted Callback;
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendBlockActionResponse);
+
+	if (blocking)
+	{
+		const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/block-friend/%s"), *GameID, *UserId);
+		const FString EndpointWithQuery = FString::Printf(TEXT("%s?Friend=%s"), *Endpoint, *FriendId);
+
+		Helper->PUTRequest(*EndpointWithQuery, Callback);
+		return;
+	}
+
+	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/unblock-friend/%s"), *GameID, *UserId);
+	const FString EndpointWithQuery = FString::Printf(TEXT("%s?Friend=%s"), *Endpoint, *FriendId);
+
+	Helper->DELETERequest(*EndpointWithQuery, Callback);
+}

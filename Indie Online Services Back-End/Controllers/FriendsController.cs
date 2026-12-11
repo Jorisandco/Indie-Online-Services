@@ -128,18 +128,18 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
     [HttpPut("block-friend/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<object>>> BlockFriend([FromRoute] BlockFriendRequestModelRoute Routerequest, [FromQuery] BlockFriendRequestModelQuery request)
     {
-        if (Routerequest.userid == request.Friend) return BadRequest("You cannot block yourself.");
+        if (Routerequest.userid == request.Friend) return BadRequest(new { message = "You cannot block yourself.", data = false });
 
         ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
-        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
+        if (!DefaultCheck.Success) return BadRequest(new { message = DefaultCheck.Message, data = false });
 
         int rows = await context.friends
             .Where(f => ((f.RequesterId == Routerequest.userid && f.AddresseeId == request.Friend) || (f.RequesterId == request.Friend && f.AddresseeId == Routerequest.userid)))
             .ExecuteUpdateAsync(s => s.SetProperty(f => f.Status, FriendshipStatus.Blocked));
 
-        if (rows == 0) return NotFound(new { message = "User Doesn't exist" });
+        if (rows == 0) return NotFound(new { message = "User Doesn't exist", data = false });
 
-        if (await context.has_blocked.AnyAsync(hb => hb.UserId == Routerequest.userid && hb.BlockedId == request.Friend)) return NotFound(new { message = "user is already blocked" });
+        if (await context.has_blocked.AnyAsync(hb => hb.UserId == Routerequest.userid && hb.BlockedId == request.Friend)) return NotFound(new { message = "user is already blocked", data = false });
 
         await context.has_blocked
             .AddAsync(new HasBlocked { UserId = Routerequest.userid, BlockedId = request.Friend});
@@ -152,7 +152,7 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
                     .Where(f => ((f.RequesterId == Routerequest.userid && f.AddresseeId == request.Friend) || (f.RequesterId == request.Friend && f.AddresseeId == Routerequest.userid)))
                     .ExecuteUpdateAsync(s => s.SetProperty(f => f.Status, FriendshipStatus.accepted));
             }
-            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Couldn't block user" }); 
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Couldn't block user", data = false }); 
         }
 
         return Ok(new { message = "Success", data = true });
