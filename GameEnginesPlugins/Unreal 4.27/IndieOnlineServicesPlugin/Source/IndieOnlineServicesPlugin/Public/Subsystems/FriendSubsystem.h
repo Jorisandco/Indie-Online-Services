@@ -12,6 +12,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestsReceived, bool, bS
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendsListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestSent, bool, bSuccess, const FString&, message);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestResponded, bool, bSuccess, const FString&, message);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendDeletedResponded, bool, bSuccess, const FString&, message);
 
 UCLASS(Blueprintable)
 class UFriendSubsystem : public UGameInstanceSubsystem {
@@ -28,6 +29,8 @@ public:
 	void GetFriendRequests();
 	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
 	void FriendRequestAction(const bool accept, const FString& FriendId);
+	UFUNCTION(Blueprintcallable, Category = "IndieOnlineServices|Friends")
+	void DeleteFriend(const FString& FriendId);
 	
 	// Blueprints bind to this event pin to receive FUserInfoStruct asynchronously
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
@@ -38,6 +41,8 @@ public:
 	FOnFriendRequestSent OnFriendsRequestSent;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnFriendRequestResponded OnFriendRequestResponded;
+	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
+	FOnFriendDeletedResponded OnFriendDeletedResponded;
 private:
 	UPROPERTY()
 	UFriendsSubSystemHandlers* SubSystemHandlers = nullptr;

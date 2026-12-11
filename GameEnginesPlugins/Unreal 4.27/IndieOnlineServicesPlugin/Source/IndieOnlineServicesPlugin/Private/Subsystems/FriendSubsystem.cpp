@@ -100,12 +100,12 @@ void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& Fri
 
 	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
 	{
-		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		OnFriendRequestResponded.Broadcast(false, "Couldn't accept or deny friend request");
 		return;
 	}
 
 	if (FriendId == FString()) {
-		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		OnFriendRequestResponded.Broadcast(false, "Couldn't accept or deny friend request");
 		return;
 	}
 
@@ -120,6 +120,31 @@ void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& Fri
 		Helper->PUTRequest(*EndpointWithQuery, Callback);
 		return;
 	}
+
+	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/delete-friend/%s"), *GameID, *UserId);
+	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DeletingFriend=%s"), *Endpoint, *FriendId);
+
+	Helper->DELETERequest(*EndpointWithQuery, Callback);
+}
+
+void UFriendSubsystem::DeleteFriend(const FString& FriendId) {
+	FString UserId;
+	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
+	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
+
+	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	{
+		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Deletion Request");
+		return;
+	}
+
+	if (FriendId == FString()) {
+		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Deletion Request");
+		return;
+	}
+
+	FOnHttpRequestCompleted Callback;
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendDeletedResponse);
 
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/delete-friend/%s"), *GameID, *UserId);
 	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DeletingFriend=%s"), *Endpoint, *FriendId);

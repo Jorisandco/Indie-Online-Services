@@ -67,11 +67,9 @@ void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSucce
 	FAPIDefaultResponseStructure Response;
 
 	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
-		UE_LOG(LogTemp, Warning, TEXT("Got here"));
-
 		if (ResponseBody == FString())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
+			UE_LOG(LogTemp, Warning, TEXT("FriendRequest HTTP request failed."));
 			OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
 			return;
 		}
@@ -86,7 +84,7 @@ void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSucce
 			return;
 		}
 
-		UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
+		UE_LOG(LogTemp, Warning, TEXT("FriendRequest HTTP request failed."));
 		OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
 		return;
 	}
@@ -102,6 +100,45 @@ void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSucce
 
 	UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
 	OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
+}
+
+void UFriendsSubSystemHandlers::HandleFriendDeletedResponse(bool bSuccess, const FString& ResponseBody) {
+	FAPIDefaultResponseStructure Response;
+
+	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, ResponseBody, OwnerSubsystem)) {
+		if (ResponseBody == FString())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Friend Deletion HTTP request failed."));
+			OwnerSubsystem->OnFriendDeletedResponded.Broadcast(false, "omega error");
+			return;
+		}
+
+		TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
+		Response = ParseToDefaultResponse(Json);
+
+		if (Json != NULL)
+		{
+			Response = ParseToDefaultResponse(Json);
+			OwnerSubsystem->OnFriendDeletedResponded.Broadcast(Response.bSuccess, Response.Message);
+			return;
+		}
+
+		UE_LOG(LogTemp, Warning, TEXT("Friend Deletion HTTP request failed."));
+		OwnerSubsystem->OnFriendDeletedResponded.Broadcast(false, "omega error");
+		return;
+	}
+
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
+
+	if (Json != NULL)
+	{
+		Response = ParseToDefaultResponse(Json);
+		OwnerSubsystem->OnFriendDeletedResponded.Broadcast(Response.bSuccess, Response.Message);
+		return;
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
+	OwnerSubsystem->OnFriendDeletedResponded.Broadcast(false, "omega error");
 }
 
 FUserInfoStruct UFriendsSubSystemHandlers::ParseToUserDataHandler(const TSharedPtr<FJsonObject>& FriendObj) const
