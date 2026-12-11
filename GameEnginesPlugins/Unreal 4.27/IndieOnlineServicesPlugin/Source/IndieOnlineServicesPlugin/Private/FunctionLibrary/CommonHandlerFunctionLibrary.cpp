@@ -102,3 +102,18 @@ FUserInfoStruct UCommonHandlerFunctionLibrary::ParseJSONStringToUserInfo(const F
 
 	return infoStruct;
 }
+
+bool UCommonHandlerFunctionLibrary::isValidReponseDefault(bool bSuccess, const FString& ResponseBody, UGameInstanceSubsystem* OwnerSubsystem) {
+	if (!OwnerSubsystem)
+	{
+		return false;
+	}
+
+	if (!bSuccess)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("HTTP request failed."));
+		return false;
+	}
+
+	return true;
+}

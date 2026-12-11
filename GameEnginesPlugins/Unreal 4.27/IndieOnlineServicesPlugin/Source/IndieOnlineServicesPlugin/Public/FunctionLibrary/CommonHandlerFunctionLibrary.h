@@ -15,6 +15,7 @@ public:
 	static UIndieOnlineServices_RequestClass* GetRequestHelper(UGameInstanceSubsystem* currentSubSystem);
 	static TSharedPtr<FJsonObject> ValidateJSONString(const FString& JSON_String);
 	static TSharedPtr<FJsonObject> ValidateJSONValueArray(const TSharedPtr<FJsonValue>& JsonValue);
+	static bool isValidReponseDefault(bool bSuccess, const FString& ResponseBody, UGameInstanceSubsystem* OwnerSubsystem);
 
 	UFUNCTION(BlueprintPure, BlueprintCallable, Category = "UserData")
 	static FUserInfoStruct ParseJSONStringToUserInfo(const FString& dataString);
