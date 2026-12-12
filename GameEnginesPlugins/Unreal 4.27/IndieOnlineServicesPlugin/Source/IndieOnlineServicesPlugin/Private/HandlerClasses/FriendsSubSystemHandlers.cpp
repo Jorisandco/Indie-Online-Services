@@ -10,7 +10,7 @@ void UFriendsSubSystemHandlers::Init(UFriendSubsystem* InOwnerSubsystem)
 	OwnerSubsystem = InOwnerSubsystem;
 }
 
-void UFriendsSubSystemHandlers::HandleGetFriendRequestResponse(bool bSuccess, const FString& ResponseBody)
+void UFriendsSubSystemHandlers::GetFriendRequestsHandler(bool bSuccess, const FString& ResponseBody)
 {
 	TArray<FUserInfoStruct> FriendRequests;
 
@@ -23,7 +23,7 @@ void UFriendsSubSystemHandlers::HandleGetFriendRequestResponse(bool bSuccess, co
 	OwnerSubsystem->OnFriendRequestsReceived.Broadcast(true, FriendRequests);
 }
 
-void UFriendsSubSystemHandlers::HandleGetFriendsResponse(bool bSuccess, const FString& ResponseBody)
+void UFriendsSubSystemHandlers::GetFriendsListHandler(bool bSuccess, const FString& ResponseBody)
 {
 	TArray<FUserInfoStruct> FriendRequests;
 
@@ -36,7 +36,7 @@ void UFriendsSubSystemHandlers::HandleGetFriendsResponse(bool bSuccess, const FS
 	OwnerSubsystem->OnFriendsListReceived.Broadcast(true, FriendRequests);
 }
 
-void UFriendsSubSystemHandlers::HandleSearchUserResponse(bool bSuccess, const FString& ResponseBody)
+void UFriendsSubSystemHandlers::SearchUsersResponseHandler(bool bSuccess, const FString& ResponseBody)
 {
 	TArray<FUserInfoStruct> Users;
 
@@ -50,7 +50,7 @@ void UFriendsSubSystemHandlers::HandleSearchUserResponse(bool bSuccess, const FS
 	OwnerSubsystem->OnUserListReceived.Broadcast(true, Users);
 }
 
-void UFriendsSubSystemHandlers::HandleFriendRequestResponse(bool bSuccess, const FString& ResponseBody)
+void UFriendsSubSystemHandlers::SendFriendRequestResponseHandler(bool bSuccess, const FString& ResponseBody)
 {
 	FAPIDefaultResponseStructure Response;
 
@@ -77,7 +77,8 @@ void UFriendsSubSystemHandlers::HandleFriendRequestResponse(bool bSuccess, const
 	}
 }
 
-void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSuccess, const FString& ResponseBody) {
+// this handles the response from api when you accept or deny a friend request
+void UFriendsSubSystemHandlers::FriendRequestActionResponseHandler(bool bSuccess, const FString& ResponseBody) {
 	FAPIDefaultResponseStructure Response;
 
 	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
@@ -116,7 +117,7 @@ void UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse(bool bSucce
 	OwnerSubsystem->OnFriendRequestResponded.Broadcast(false, "omega error");
 }
 
-void UFriendsSubSystemHandlers::HandleFriendBlockActionResponse(bool bSuccess, const FString& ResponseBody) {
+void UFriendsSubSystemHandlers::BlockFriendResponseHandler(bool bSuccess, const FString& ResponseBody) {
 	FAPIDefaultResponseStructure Response;
 
 	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
@@ -155,7 +156,7 @@ void UFriendsSubSystemHandlers::HandleFriendBlockActionResponse(bool bSuccess, c
 	OwnerSubsystem->OnFriendBlockActionResponse.Broadcast(false, "omega error");
 }
 
-void UFriendsSubSystemHandlers::HandleFriendDeletedResponse(bool bSuccess, const FString& ResponseBody) {
+void UFriendsSubSystemHandlers::DeleteFriendResponseHandler(bool bSuccess, const FString& ResponseBody) {
 	FAPIDefaultResponseStructure Response;
 
 	if (!UCommonHandlerFunctionLibrary::isValidReponseDefault(bSuccess, OwnerSubsystem)) {
@@ -194,6 +195,8 @@ void UFriendsSubSystemHandlers::HandleFriendDeletedResponse(bool bSuccess, const
 	OwnerSubsystem->OnFriendDeletedResponded.Broadcast(false, "omega error");
 }
 
+
+// these 3 functions need to be moved to a different object will do so next commit 
 FUserInfoStruct UFriendsSubSystemHandlers::ParseToUserDataHandler(const TSharedPtr<FJsonObject>& FriendObj) const
 {
 	FUserInfoStruct FriendInfo;

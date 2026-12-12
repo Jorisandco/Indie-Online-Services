@@ -31,7 +31,7 @@ void UFriendSubsystem::GetFriends()
 	FOnHttpRequestCompleted CallBack;
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-list/%s"), *GameID  ,*UserId);
 
-	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendsResponse);
+	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::GetFriendsListHandler);
 
 	Helper->GETRequest(*Endpoint, CallBack);
 }
@@ -51,7 +51,7 @@ void UFriendSubsystem::GetFriendRequests()
 	FOnHttpRequestCompleted CallBack;
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-requests/%s"), *GameID  ,*UserId);
 
-	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleGetFriendRequestResponse);
+	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::GetFriendRequestsHandler);
 
 	Helper->GETRequest(*Endpoint, CallBack);
 }
@@ -88,7 +88,7 @@ void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
 		*EncodedUserId);
 
 	FOnHttpRequestCompleted CallBack;
-	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendRequestResponse);
+	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::SendFriendRequestResponseHandler);
 
 	Helper->POSTRequest(*Endpoint, *RequestBody ,CallBack);
 }
@@ -110,7 +110,7 @@ void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& Fri
 	}
 
 	FOnHttpRequestCompleted Callback;
-	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendRequestRespondedResponse);
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::FriendRequestActionResponseHandler);
 
 	if (accept)
 	{
@@ -144,7 +144,7 @@ void UFriendSubsystem::DeleteFriend(const FString& FriendId) {
 	}
 
 	FOnHttpRequestCompleted Callback;
-	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendDeletedResponse);
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::DeleteFriendResponseHandler);
 
 	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/delete-friend/%s"), *GameID, *UserId);
 	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DeletingFriend=%s"), *Endpoint, *FriendId);
@@ -168,7 +168,7 @@ void UFriendSubsystem::SearchUsers(const FString& SearchString) {
 	}
 
 	FOnHttpRequestCompleted Callback;
-	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleSearchUserResponse);
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::SearchUsersResponseHandler);
 
 	const FString Endpoint = FString::Printf(TEXT("/api/User/%s/get-users-by-name"), *GameID);
 	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DisplayName=%s"), *Endpoint, *SearchString);
@@ -193,7 +193,7 @@ void UFriendSubsystem::BlockAction(const bool blocking, const FString& FriendId)
 	}
 
 	FOnHttpRequestCompleted Callback;
-	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::HandleFriendBlockActionResponse);
+	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::BlockFriendResponseHandler);
 
 	if (blocking)
 	{

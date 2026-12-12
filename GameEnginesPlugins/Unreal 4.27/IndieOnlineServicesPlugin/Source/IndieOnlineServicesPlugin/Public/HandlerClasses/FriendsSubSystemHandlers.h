@@ -13,13 +13,13 @@ class UFriendsSubSystemHandlers : public UObject {
 	GENERATED_BODY()
 public:
 	void Init(UFriendSubsystem* InOwnerSubsystem);
-	void HandleGetFriendsResponse(bool bSuccess, const FString& ResponseBody);
-	void HandleGetFriendRequestResponse(bool bSuccess, const FString& ResponseBody);
-	void HandleFriendRequestResponse(bool bSuccess, const FString& ResponseBody);
-	void HandleFriendRequestRespondedResponse(bool bSuccess, const FString& ResponseBody);
-	void HandleFriendBlockActionResponse(bool bSuccess, const FString& ResponseBody);
-	void HandleFriendDeletedResponse(bool bSuccess, const FString& ResponseBody);
-	void HandleSearchUserResponse(bool bSuccess, const FString& ResponseBody);
+	void GetFriendsListHandler(bool bSuccess, const FString& ResponseBody);
+	void GetFriendRequestsHandler(bool bSuccess, const FString& ResponseBody);
+	void SendFriendRequestResponseHandler(bool bSuccess, const FString& ResponseBody);
+	void FriendRequestActionResponseHandler(bool bSuccess, const FString& ResponseBody);
+	void BlockFriendResponseHandler(bool bSuccess, const FString& ResponseBody);
+	void DeleteFriendResponseHandler(bool bSuccess, const FString& ResponseBody);
+	void SearchUsersResponseHandler(bool bSuccess, const FString& ResponseBody);
 private:
 	UPROPERTY()
 	UFriendSubsystem* OwnerSubsystem = nullptr;
