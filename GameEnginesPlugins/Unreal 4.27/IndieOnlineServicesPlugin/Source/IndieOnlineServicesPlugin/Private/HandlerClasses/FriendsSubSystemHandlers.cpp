@@ -1,4 +1,5 @@
 #include "HandlerClasses/FriendsSubSystemHandlers.h"
+#include "FunctionLibrary/JsonParserFunctions.h"
 #include "Subsystems/FriendSubsystem.h"
 #include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
 #include "Serialization/JsonReader.h"
@@ -19,8 +20,14 @@ void UFriendsSubSystemHandlers::GetFriendRequestsHandler(bool bSuccess, const FS
 		return;
 	}
 
-	FriendRequests = ParseToUserDataArrayHandler(ResponseBody, FriendRequests);
-	OwnerSubsystem->OnFriendRequestsReceived.Broadcast(true, FriendRequests);
+	FriendRequests = UJsonParserFunctions::ParseToUserDataArrayHandler(ResponseBody);
+
+	if (FriendRequests == TArray<FUserInfoStruct>()) {
+		OwnerSubsystem->OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
+	OwnerSubsystem->OnFriendRequestsReceived.Broadcast(true, TArray<FUserInfoStruct>());
 }
 
 void UFriendsSubSystemHandlers::GetFriendsListHandler(bool bSuccess, const FString& ResponseBody)
@@ -32,7 +39,13 @@ void UFriendsSubSystemHandlers::GetFriendsListHandler(bool bSuccess, const FStri
 		return;
 	}
 
-	FriendRequests = ParseToUserDataArrayHandler(ResponseBody, FriendRequests);
+	FriendRequests = UJsonParserFunctions::ParseToUserDataArrayHandler(ResponseBody);
+
+	if (FriendRequests == TArray<FUserInfoStruct>()) {
+		OwnerSubsystem->OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
 	OwnerSubsystem->OnFriendsListReceived.Broadcast(true, FriendRequests);
 }
 
@@ -46,7 +59,13 @@ void UFriendsSubSystemHandlers::SearchUsersResponseHandler(bool bSuccess, const 
 		return;
 	}
 
-	Users = ParseToUserDataArrayHandler(ResponseBody, Users);
+	Users = UJsonParserFunctions::ParseToUserDataArrayHandler(ResponseBody);
+
+	if (Users == TArray<FUserInfoStruct>()) {
+		OwnerSubsystem->OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
 	OwnerSubsystem->OnUserListReceived.Broadcast(true, Users);
 }
 
@@ -64,7 +83,7 @@ void UFriendsSubSystemHandlers::SendFriendRequestResponseHandler(bool bSuccess, 
 			}
 
 			TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
-			Response = ParseToDefaultResponse(Json);
+			Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 
 			OwnerSubsystem->OnFriendsRequestSent.Broadcast(Response.bSuccess, Response.Message);
 			return;
@@ -72,7 +91,7 @@ void UFriendsSubSystemHandlers::SendFriendRequestResponseHandler(bool bSuccess, 
 
 		TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
 
-		Response = ParseToDefaultResponse(Json);
+		Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 		OwnerSubsystem->OnFriendsRequestSent.Broadcast(Response.bSuccess, Response.Message);
 	}
 }
@@ -90,11 +109,11 @@ void UFriendsSubSystemHandlers::FriendRequestActionResponseHandler(bool bSuccess
 		}
 
 		TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
-		Response = ParseToDefaultResponse(Json);
+		Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 
 		if (Json != NULL)
 		{
-			Response = ParseToDefaultResponse(Json);
+			Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 			OwnerSubsystem->OnFriendRequestResponded.Broadcast(Response.bSuccess, Response.Message);
 			return;
 		}
@@ -108,7 +127,7 @@ void UFriendsSubSystemHandlers::FriendRequestActionResponseHandler(bool bSuccess
 
 	if (Json != NULL)
 	{
-		Response = ParseToDefaultResponse(Json);
+		Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 		OwnerSubsystem->OnFriendRequestResponded.Broadcast(Response.bSuccess, Response.Message);
 		return;
 	}
@@ -129,11 +148,11 @@ void UFriendsSubSystemHandlers::BlockFriendResponseHandler(bool bSuccess, const 
 		}
 
 		TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
-		Response = ParseToDefaultResponse(Json);
+		Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 
 		if (Json != NULL)
 		{
-			Response = ParseToDefaultResponse(Json);
+			Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 			OwnerSubsystem->OnFriendBlockActionResponse.Broadcast(Response.bSuccess, Response.Message);
 			return;
 		}
@@ -147,7 +166,7 @@ void UFriendsSubSystemHandlers::BlockFriendResponseHandler(bool bSuccess, const 
 
 	if (Json != NULL)
 	{
-		Response = ParseToDefaultResponse(Json);
+		Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 		OwnerSubsystem->OnFriendBlockActionResponse.Broadcast(Response.bSuccess, Response.Message);
 		return;
 	}
@@ -168,11 +187,11 @@ void UFriendsSubSystemHandlers::DeleteFriendResponseHandler(bool bSuccess, const
 		}
 
 		TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
-		Response = ParseToDefaultResponse(Json);
+		Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 
 		if (Json != NULL)
 		{
-			Response = ParseToDefaultResponse(Json);
+			Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 			OwnerSubsystem->OnFriendDeletedResponded.Broadcast(Response.bSuccess, Response.Message);
 			return;
 		}
@@ -186,71 +205,11 @@ void UFriendsSubSystemHandlers::DeleteFriendResponseHandler(bool bSuccess, const
 
 	if (Json != NULL)
 	{
-		Response = ParseToDefaultResponse(Json);
+		Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
 		OwnerSubsystem->OnFriendDeletedResponded.Broadcast(Response.bSuccess, Response.Message);
 		return;
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("GetFriends HTTP request failed."));
 	OwnerSubsystem->OnFriendDeletedResponded.Broadcast(false, "omega error");
-}
-
-
-// these 3 functions need to be moved to a different object will do so next commit 
-FUserInfoStruct UFriendsSubSystemHandlers::ParseToUserDataHandler(const TSharedPtr<FJsonObject>& FriendObj) const
-{
-	FUserInfoStruct FriendInfo;
-
-	if (!FriendObj.IsValid())
-	{
-		return FriendInfo;
-	}
-
-	FriendObj->TryGetStringField(TEXT("UserId"), FriendInfo.UserId);
-	FriendObj->TryGetStringField(TEXT("displayName"), FriendInfo.DisplayName);
-	FriendObj->TryGetBoolField(TEXT("isOnline"), FriendInfo.IsOnline);
-
-	return FriendInfo;
-}
-
-FAPIDefaultResponseStructure UFriendsSubSystemHandlers::ParseToDefaultResponse(const TSharedPtr<FJsonObject>& InfoObject) const
-{
-	FAPIDefaultResponseStructure Info;
-
-	if (!InfoObject.IsValid())
-	{
-		return Info;
-	}
-
-	InfoObject->TryGetStringField(TEXT("message"), Info.Message);
-	InfoObject->TryGetBoolField(TEXT("data"), Info.bSuccess);
-
-	return Info;
-}
-
-TArray<FUserInfoStruct> UFriendsSubSystemHandlers::ParseToUserDataArrayHandler(const FString& ResponseBody, const TArray<FUserInfoStruct>& FallbackList)
-{
-	TArray<FUserInfoStruct> ParsedFriends;
-
-	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(ResponseBody);
-	TArray<TSharedPtr<FJsonValue>> JsonArray;
-
-	if (!FJsonSerializer::Deserialize(Reader, JsonArray))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Failed to parse friends JSON array: %s"), *ResponseBody);
-		if (OwnerSubsystem)
-		{
-			OwnerSubsystem->OnFriendsListReceived.Broadcast(false, FallbackList);
-		}
-		return ParsedFriends;
-	}
-
-	for (const TSharedPtr<FJsonValue>& Entry : JsonArray)
-	{
-		// Adjust to match ValidateJSONValueArray's actual signature/return type
-		TSharedPtr<FJsonObject> FriendObject = UCommonHandlerFunctionLibrary::ValidateJSONValueArray(Entry);
-		ParsedFriends.Add(ParseToUserDataHandler(FriendObject));
-	}
-
-	return ParsedFriends;
 }

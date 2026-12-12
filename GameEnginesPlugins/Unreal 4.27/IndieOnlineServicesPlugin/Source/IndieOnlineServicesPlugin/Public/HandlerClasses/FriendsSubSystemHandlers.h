@@ -25,6 +25,5 @@ private:
 	UFriendSubsystem* OwnerSubsystem = nullptr;
 
 	FUserInfoStruct ParseToUserDataHandler(const TSharedPtr<FJsonObject>& FriendObj) const;
-	FAPIDefaultResponseStructure ParseToDefaultResponse(const TSharedPtr<FJsonObject>& InfoObject) const;
 	TArray<FUserInfoStruct> ParseToUserDataArrayHandler(const FString& ResponseBody, const TArray<FUserInfoStruct>& FallbackList);
 };

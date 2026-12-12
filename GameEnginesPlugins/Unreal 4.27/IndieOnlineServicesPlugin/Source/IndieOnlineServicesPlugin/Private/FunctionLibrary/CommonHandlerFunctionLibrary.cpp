@@ -90,19 +90,6 @@ TSharedPtr<FJsonObject> UCommonHandlerFunctionLibrary::ValidateJSONValueArray(co
 	return JSONObj;
 }
 
-FUserInfoStruct UCommonHandlerFunctionLibrary::ParseJSONStringToUserInfo(const FString& dataString) {
-	FUserInfoStruct infoStruct;
-	TSharedPtr<FJsonObject> DataObject = ValidateJSONString(*dataString);
-
-	if (DataObject == NULL) return infoStruct;
-
-	DataObject->TryGetStringField(TEXT("playerid"), infoStruct.UserId);
-	DataObject->TryGetStringField(TEXT("displayName"), infoStruct.DisplayName);
-	DataObject->TryGetBoolField(TEXT("isOnline"), infoStruct.IsOnline);
-
-	return infoStruct;
-}
-
 bool UCommonHandlerFunctionLibrary::isValidReponseDefault(bool bSuccess, UGameInstanceSubsystem* OwnerSubsystem) {
 	if (!OwnerSubsystem)
 	{

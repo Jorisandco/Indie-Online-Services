@@ -16,7 +16,4 @@ public:
 	static TSharedPtr<FJsonObject> ValidateJSONString(const FString& JSON_String);
 	static TSharedPtr<FJsonObject> ValidateJSONValueArray(const TSharedPtr<FJsonValue>& JsonValue);
 	static bool isValidReponseDefault(bool bSuccess, UGameInstanceSubsystem* OwnerSubsystem);
-
-	UFUNCTION(BlueprintPure, BlueprintCallable, Category = "UserData")
-	static FUserInfoStruct ParseJSONStringToUserInfo(const FString& dataString);
 };
