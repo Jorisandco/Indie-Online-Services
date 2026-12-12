@@ -26,4 +26,7 @@ private:
 
 	FUserInfoStruct ParseToUserDataHandler(const TSharedPtr<FJsonObject>& FriendObj) const;
 	TArray<FUserInfoStruct> ParseToUserDataArrayHandler(const FString& ResponseBody, const TArray<FUserInfoStruct>& FallbackList);
+
+	void ValidateDefaultResponse(bool bSuccess, const FString& ResponseBody, TFunction<void(bool bOk, const FString& Message)> BroadcastResult);
+	void ValidateUserArrayDataResponse(bool bSuccess, const FString& ResponseBody, TFunction<void(bool bOk, const TArray<FUserInfoStruct>& Message)> BroadcastResult);
 };
