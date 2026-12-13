@@ -16,4 +16,16 @@ struct FUserInfoStruct
 
 	UPROPERTY(BlueprintReadOnly, Category = "User profile")
 	bool IsOnline = false;
+
+	bool operator==(const FUserInfoStruct& Other) const
+	{
+		return UserId == Other.UserId
+			&& DisplayName == Other.DisplayName
+			&& IsOnline == Other.IsOnline;
+	}
+
+	bool operator!=(const FUserInfoStruct& Other) const
+	{
+		return !(*this == Other);
+	}
 };
