@@ -33,7 +33,7 @@ namespace Indie_Online_Services_Back_End.Parties
         {
             bool doesUserExist = await context.users.AnyAsync(u => u.user_id == leaderId);
 
-            if(leaderId == Guid.Empty || !doesUserExist)
+            if (leaderId == Guid.Empty || !doesUserExist)
             {
                 _logger.LogWarning($"Party Leader doesn't exist userID {leaderId}");
                 return false;
@@ -43,22 +43,79 @@ namespace Indie_Online_Services_Back_End.Parties
             PartyState state = PartyState.closed;
 
             List<PartyMember> partyMembers = new List<PartyMember>();
-            partyMembers.Add(new PartyMember() { UserId = leaderId, Role = PartyMemberRole.Leader }); // add leader
+            partyMembers.Add(new PartyMember { UserId = leaderId, Role = PartyMemberRole.Leader }); // add leader
             partyMembers.Add(new PartyMember { UserId = Member, Role = PartyMemberRole.Member }); // add first member
 
-            PartyStructure newParty = new PartyStructure() { PartyId = PartyId,  State = state, LeaderId = leaderId, Members = partyMembers};
+            PartyStructure newParty = new PartyStructure { PartyId = PartyId, State = state, LeaderId = leaderId, Members = partyMembers };
 
-            lock (_lock) {
+            lock (_lock)
+            {
                 Parties.Add(newParty);
             }
 
             return true;
         }
 
-        // sets the party leader
-        public async Task<bool> SetPartyLeader()
+        // Sets the party leader
+        public async Task<bool> SetPartyLeader(Guid currentLeaderId, Guid newLeaderId, Guid partyId)
         {
-            return false;
+            bool currentLeaderExists = await context.users.AnyAsync(u => u.user_id == currentLeaderId);
+            if (!currentLeaderExists)
+            {
+                _logger.LogWarning("Current leader {CurrentLeaderId} does not exist", currentLeaderId);
+                return false;
+            }
+
+            bool newLeaderExists = await context.users.AnyAsync(u => u.user_id == newLeaderId);
+            if (!newLeaderExists)
+            {
+                _logger.LogWarning("New leader {NewLeaderId} does not exist", newLeaderId);
+                return false;
+            }
+
+            lock (_lock)
+            {
+                PartyStructure? party = Parties.Find(p => p.PartyId == partyId);
+                if (party is null)
+                {
+                    _logger.LogWarning("Party {PartyId} not found", partyId);
+                    return false;
+                }
+
+                PartyMember? currentLeader = party!.Members.Find(m => m.UserId == currentLeaderId);
+                PartyMember? newLeader = party!.Members.Find(m => m.UserId == newLeaderId);
+
+                if (currentLeader is null || newLeader is null)
+                {
+                    _logger.LogWarning(
+                        "One or both users ({CurrentLeaderId}, {NewLeaderId}) are not in party {PartyId}",
+                        currentLeaderId,
+                        newLeaderId,
+                        partyId);
+                    return false;
+                }
+
+                if (party.LeaderId != currentLeaderId || currentLeader.Role != PartyMemberRole.Leader)
+                {
+                    _logger.LogWarning(
+                        "User {CurrentLeaderId} is not the current leader of party {PartyId}",
+                        currentLeaderId,
+                        partyId);
+                    return false;
+                }
+
+                if (currentLeaderId == newLeaderId)
+                {
+                    party.LeaderId = newLeaderId;
+                    newLeader.Role = PartyMemberRole.Leader;
+                    return true;
+                }
+
+                currentLeader.Role = PartyMemberRole.Member;
+                newLeader.Role = PartyMemberRole.Leader;
+                party.LeaderId = newLeaderId;
+                return true;
+            }
         }
     }
 }
