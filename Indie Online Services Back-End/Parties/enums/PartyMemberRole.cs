@@ -3,6 +3,7 @@
     public enum PartyMemberRole
     {
         Leader = 0,
-        Member = 1
+        Member = 1,
+        invited = 2
     };
 }
