@@ -65,6 +65,73 @@ namespace Indie_Online_Services_Back_End.Parties
             }
         }
 
+        public async Task<bool> SendPartyInvite(Guid inviterId, Guid invitedId, Guid? partyId)
+        {
+            if (inviterId == invitedId)
+            {
+                _logger.LogWarning("User {UserId} attempted to invite themselves to a party", inviterId);
+                return false;
+            }
+
+            bool inviterExists = await context.users.AnyAsync(u => u.user_id == inviterId);
+            if (!inviterExists)
+            {
+                _logger.LogWarning("Inviter {InviterId} does not exist", inviterId);
+                return false;
+            }
+
+            bool invitedExists = await context.users.AnyAsync(u => u.user_id == invitedId);
+            if (!invitedExists)
+            {
+                _logger.LogWarning("Invited user {InvitedId} does not exist", invitedId);
+                return false;
+            }
+
+            if (partyId is null)
+            {
+                if (await CreateParty(inviterId, invitedId))
+                {
+                    return true;
+                }
+
+                _logger.LogWarning("Failed to create party for inviter {InviterId} and invited {InvitedId}", inviterId, invitedId);
+                return false;
+            }
+
+            lock (_lock)
+            {
+                PartyStructure? party = Parties.Find(p => p.PartyId == partyId.Value);
+                if (party is null)
+                {
+                    _logger.LogWarning("Party {PartyId} not found", partyId.Value);
+                    return false;
+                }
+
+                // Optional: ensure inviter is actually in the party
+                bool inviterInParty = party.Members.Any(m => m.UserId == inviterId);
+                if (!inviterInParty)
+                {
+                    _logger.LogWarning("User {InviterId} is not in party {PartyId}", inviterId, partyId.Value);
+                    return false;
+                }
+
+                // Prevent duplicate members/invites
+                if (party.Members.Any(m => m.UserId == invitedId))
+                {
+                    _logger.LogWarning("User {InvitedId} is already in or invited to party {PartyId}", invitedId, partyId.Value);
+                    return false;
+                }
+
+                party.Members.Add(new PartyMember
+                {
+                    UserId = invitedId,
+                    Role = PartyMemberRole.invited
+                });
+
+                return true;
+            }
+        }
+
         // this function just denies it 
         public async Task<bool> DenyPartyInvite()
         {
@@ -89,7 +156,7 @@ namespace Indie_Online_Services_Back_End.Parties
 
             List<PartyMember> partyMembers = new List<PartyMember>();
             partyMembers.Add(new PartyMember { UserId = leaderId, Role = PartyMemberRole.Leader }); // add leader
-            partyMembers.Add(new PartyMember { UserId = Member, Role = PartyMemberRole.Member }); // add first member
+            partyMembers.Add(new PartyMember { UserId = Member, Role = PartyMemberRole.invited }); // add first member
 
             PartyStructure newParty = new PartyStructure { PartyId = PartyId, State = state, LeaderId = leaderId, Members = partyMembers };
 
