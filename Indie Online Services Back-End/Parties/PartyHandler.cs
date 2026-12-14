@@ -12,9 +12,40 @@ namespace Indie_Online_Services_Back_End.Parties
         private readonly List<PartyStructure> Parties = new List<PartyStructure>();
         private readonly object _lock = new object();
 
-        public async Task<bool> JoinParty()
+        public async Task<bool> JoinParty(Guid UserId, Guid PartyId)
         {
-            return false;
+            bool doesUserExist = await context.users.AnyAsync(u => u.user_id == UserId);
+            if (!doesUserExist)
+            {
+                _logger.LogWarning("User {UserId} does not exist", UserId);
+                return false;
+            }
+
+            lock (_lock)
+            {
+                PartyStructure? party = Parties.Find(p => p.PartyId == PartyId);
+                if (party is null)
+                {
+                    _logger.LogWarning("Party {PartyId} does not exist", PartyId);
+                    return false;
+                }
+
+                PartyMember? member = party.Members.Find(m => m.UserId == UserId);
+                if (member is null)
+                {
+                    _logger.LogWarning("User {UserId} is not in party {PartyId}", UserId, PartyId);
+                    return false;
+                }
+
+                if (member.Role != PartyMemberRole.invited)
+                {
+                    _logger.LogWarning($"User {UserId} cannot join party {PartyId} from role {member.Role}");
+                    return false;
+                }
+
+                member.Role = PartyMemberRole.Member;
+                return true;
+            }
         }
 
         public async Task<bool> LeaveParty(Guid UserId, Guid PartyId)
