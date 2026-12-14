@@ -1,0 +1,64 @@
+﻿using Indie_Online_Services_Back_End.Database;
+using Indie_Online_Services_Back_End.Parties.enums;
+using Indie_Online_Services_Back_End.Parties.structures;
+using Indie_Online_Services_Back_End.WebSocketStructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace Indie_Online_Services_Back_End.Parties
+{
+    public class PartyHandler(WebsocketClass webclass, ILogger<PartyHandler> _logger, IndieOnlineServicesContext context)
+    {
+        private readonly List<PartyStructure> Parties = new List<PartyStructure>();
+        private readonly object _lock = new object();
+
+        public async Task<bool> JoinParty()
+        {
+            return false;
+        }
+
+        public async Task<bool> LeaveParty()
+        {
+            return false;
+        }
+
+        public async Task<bool> DenyPartyInvite()
+        {
+            return false;
+        }
+
+        // when a party doesn't exist yet and you invite someone and they join call this to create it 
+        // this function should also hand the creators party id to their websocket connection model
+        // and set the creator to leader
+        public async Task<bool> CreateParty(Guid leaderId, Guid Member)
+        {
+            bool doesUserExist = await context.users.AnyAsync(u => u.user_id == leaderId);
+
+            if(leaderId == Guid.Empty || !doesUserExist)
+            {
+                _logger.LogWarning($"Party Leader doesn't exist userID {leaderId}");
+                return false;
+            }
+
+            Guid PartyId = Guid.NewGuid();
+            PartyState state = PartyState.closed;
+
+            List<PartyMember> partyMembers = new List<PartyMember>();
+            partyMembers.Add(new PartyMember() { UserId = leaderId, Role = PartyMemberRole.Leader }); // add leader
+            partyMembers.Add(new PartyMember { UserId = Member, Role = PartyMemberRole.Member }); // add first member
+
+            PartyStructure newParty = new PartyStructure() { PartyId = PartyId,  State = state, LeaderId = leaderId, Members = partyMembers};
+
+            lock (_lock) {
+                Parties.Add(newParty);
+            }
+
+            return true;
+        }
+
+        // sets the party leader
+        public async Task<bool> SetPartyLeader()
+        {
+            return false;
+        }
+    }
+}

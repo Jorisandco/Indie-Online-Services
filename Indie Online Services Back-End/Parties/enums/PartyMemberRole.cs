@@ -1,4 +1,4 @@
-﻿namespace Indie_Online_Services_Back_End.PartyStructure.enums
+﻿namespace Indie_Online_Services_Back_End.Parties.enums
 {
     public enum PartyMemberRole
     {
