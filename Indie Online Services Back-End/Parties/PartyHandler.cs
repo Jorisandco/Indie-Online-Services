@@ -1,4 +1,5 @@
 ﻿using Indie_Online_Services_Back_End.Database;
+using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.Parties.enums;
 using Indie_Online_Services_Back_End.Parties.structures;
 using Indie_Online_Services_Back_End.WebSocketStructure;
@@ -16,11 +17,55 @@ namespace Indie_Online_Services_Back_End.Parties
             return false;
         }
 
-        public async Task<bool> LeaveParty()
+        public async Task<bool> LeaveParty(Guid UserId, Guid PartyId)
         {
-            return false;
+            bool doesUserExist = await context.users.AnyAsync(u => u.user_id == UserId);
+            if (!doesUserExist)
+            {
+                _logger.LogWarning("User {UserId} does not exist", UserId);
+                return false;
+            }
+
+            lock (_lock)
+            {
+                PartyStructure? party = Parties.Find(p => p.PartyId == PartyId);
+                if (party is null)
+                {
+                    _logger.LogWarning("Party {PartyId} does not exist", PartyId);
+                    return false;
+                }
+
+                PartyMember? member = party.Members.Find(m => m.UserId == UserId);
+                if (member is null)
+                {
+                    _logger.LogWarning("User {UserId} is not in party {PartyId}", UserId, PartyId);
+                    return false;
+                }
+
+                bool removed = party.Members.Remove(member);
+                if (!removed)
+                {
+                    return false;
+                }
+
+                if (party.Members.Count == 0)
+                {
+                    Parties.Remove(party);
+                    return true;
+                }
+
+                if (party.LeaderId == UserId || member.Role == PartyMemberRole.Leader)
+                {
+                    PartyMember nextLeader = party.Members[0];
+                    nextLeader.Role = PartyMemberRole.Leader;
+                    party.LeaderId = nextLeader.UserId;
+                }
+
+                return true;
+            }
         }
 
+        // this function just denies it 
         public async Task<bool> DenyPartyInvite()
         {
             return false;
