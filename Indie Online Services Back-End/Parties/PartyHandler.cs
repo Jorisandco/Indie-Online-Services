@@ -12,38 +12,70 @@ namespace Indie_Online_Services_Back_End.Parties
         private readonly List<PartyStructure> Parties = new List<PartyStructure>();
         private readonly object _lock = new object();
 
-        public async Task<bool> JoinParty(Guid UserId, Guid PartyId)
+        public async Task<bool> JoinParty(Guid userId, Guid partyId)
         {
-            bool doesUserExist = await context.users.AnyAsync(u => u.user_id == UserId);
+            bool doesUserExist = await context.users.AnyAsync(u => u.user_id == userId);
             if (!doesUserExist)
             {
-                _logger.LogWarning("User {UserId} does not exist", UserId);
+                _logger.LogWarning("User {UserId} does not exist", userId);
                 return false;
             }
 
             lock (_lock)
             {
-                PartyStructure? party = Parties.Find(p => p.PartyId == PartyId);
+                PartyStructure? party = Parties.Find(p => p.PartyId == partyId);
                 if (party is null)
                 {
-                    _logger.LogWarning("Party {PartyId} does not exist", PartyId);
+                    _logger.LogWarning("Party {PartyId} does not exist", partyId);
                     return false;
                 }
 
-                PartyMember? member = party.Members.Find(m => m.UserId == UserId);
-                if (member is null)
+                PartyMember? existingMember = party.Members.Find(m => m.UserId == userId);
+
+                if (party.State == PartyState.closed)
                 {
-                    _logger.LogWarning("User {UserId} is not in party {PartyId}", UserId, PartyId);
-                    return false;
+                    if (existingMember is null)
+                    {
+                        _logger.LogWarning("User {UserId} is not invited to closed party {PartyId}", userId, partyId);
+                        return false;
+                    }
+
+                    if (existingMember.Role != PartyMemberRole.invited)
+                    {
+                        _logger.LogWarning(
+                            "User {UserId} cannot join closed party {PartyId} from role {CurrentRole}",
+                            userId,
+                            partyId,
+                            existingMember.Role);
+                        return false;
+                    }
+
+                    existingMember.Role = PartyMemberRole.Member;
+                    return true;
                 }
 
-                if (member.Role != PartyMemberRole.invited)
+                // Open party: promote existing invite if present, or block if already active
+                if (existingMember is not null)
                 {
-                    _logger.LogWarning($"User {UserId} cannot join party {PartyId} from role {member.Role}");
+                    if (existingMember.Role == PartyMemberRole.invited)
+                    {
+                        existingMember.Role = PartyMemberRole.Member;
+                        return true;
+                    }
+
+                    _logger.LogWarning(
+                        "User {UserId} is already in party {PartyId} with role {CurrentRole}",
+                        userId,
+                        partyId,
+                        existingMember.Role);
                     return false;
                 }
 
-                member.Role = PartyMemberRole.Member;
+                party.Members.Add(new PartyMember
+                {
+                    UserId = userId,
+                    Role = PartyMemberRole.Member
+                });
                 return true;
             }
         }
@@ -164,9 +196,44 @@ namespace Indie_Online_Services_Back_End.Parties
         }
 
         // this function just denies it 
-        public async Task<bool> DenyPartyInvite()
+        public async Task<bool> DenyPartyInvite(Guid userId, Guid partyId)
         {
-            return false;
+            bool doesUserExist = await context.users.AnyAsync(u => u.user_id == userId);
+            if (!doesUserExist)
+            {
+                _logger.LogWarning("User {UserId} does not exist", userId);
+                return false;
+            }
+
+            lock (_lock)
+            {
+                PartyStructure? party = Parties.Find(p => p.PartyId == partyId);
+                if (party is null)
+                {
+                    _logger.LogWarning("Party {PartyId} does not exist", partyId);
+                    return false;
+                }
+
+                PartyMember? member = party.Members.Find(m => m.UserId == userId);
+                if (member is null)
+                {
+                    _logger.LogWarning("User {UserId} has no pending invite for party {PartyId}", userId, partyId);
+                    return false;
+                }
+
+                if (member.Role != PartyMemberRole.invited)
+                {
+                    _logger.LogWarning(
+                        "User {UserId} cannot deny invite for party {PartyId} from role {CurrentRole}",
+                        userId,
+                        partyId,
+                        member.Role);
+                    return false;
+                }
+
+                party.Members.Remove(member);
+                return true;
+            }
         }
 
         // when a party doesn't exist yet and you invite someone and they join call this to create it 
