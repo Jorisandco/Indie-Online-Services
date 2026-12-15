@@ -4,10 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Websockets</title>
+    <title>Websockets (JSON-RPC 2.0)</title>
     <style>
-        .notify{
+        .notify {
             color: red;
+        }
+        .rpc-response {
+            color: gray;
+            font-size: 0.9em;
         }
     </style>
 </head>
@@ -17,47 +21,89 @@
 </body>
 
 <script>
-    let playerId = "9d1d38c8-0a3d-4b87-862f-b36a90ab5da7"
+    const playerId = "9d1d38c8-0a3d-4b87-862f-b36a90ab5da7";
+    let nextRequestId = 1;
 
-    let playerMessage = {
-        currentChannel: "all",
-        RecieverId: "",
-        messageData: "The Message"
+    function sendRpcRequest(method, params) {
+        const request = {
+            jsonrpc: "2.0",
+            id: nextRequestId++,
+            method,
+            params
+        };
+        socket.send(JSON.stringify(request));
+        return request.id;
     }
 
-    const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerId}`)
-    socket.addEventListener("open", (event) => {
-        console.log(event);
+    function appendLine(text, className = "") {
+        const div = document.createElement("div");
+        if (className) div.className = className;
+        div.textContent = text;
+        document.getElementById("messagecontainer").appendChild(div);
+    }
 
-        socket.send(JSON.stringify(playerMessage))
-    })
+    const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerId}`);
+
+    socket.addEventListener("open", (event) => {
+        console.log("Connected:", event);
+
+        sendRpcRequest("chat.send", {
+            channel: "all",
+            message: "The Message",
+            receiverId: null
+        });
+    });
 
     socket.addEventListener("message", (event) => {
-        const messageData = JSON.parse(event.data)
-        console.log(messageData);
+        const msg = JSON.parse(event.data);
+        console.log("Received:", msg);
 
-        if (messageData.Type == 0) {
-            document.getElementById("messagecontainer").innerHTML += `<div>${messageData.MessageData}</div>`
+        // 1. Response to a request we sent (has "id", no "method")
+        if ("id" in msg && !("method" in msg)) {
+            if (msg.error) {
+                console.error(`RPC Error (id=${msg.id}):`, msg.error);
+            } else {
+                console.log(`RPC Result (id=${msg.id}):`, msg.result);
+            }
+            return;
         }
-        else if (messageData.Type == 1)
-            switch (messageData.Function){
-                case 1: 
-                    console.log(`ChatNotify ${messageData.MessageData}`);
-                    document.getElementById("messagecontainer").innerHTML += `<div class="notify">${messageData.MessageData}</div>`
 
+        // 2. Server-pushed notification (has "method", no "id")
+        if ("method" in msg) {
+            const params = msg.params ?? {};
+
+            switch (msg.method) {
+                case "chat.messageReceived":
+                    appendLine(`(${params.Channel ?? params.channel ?? "chat"}) ${params.SenderName ?? params.senderName ?? ""}: ${params.Message ?? params.message ?? ""}`);
                     break;
-                case 2:
-                    console.log(`FriendRequest ${messageData.MessageData}`);
+
+                case "presence.online":
+                    appendLine(`${params.DisplayName ?? params.displayName ?? params.UserId} is now online`, "notify");
                     break;
-                case 3:
-                    console.log(`N_PartyInvite ${messageData.MessageData}`);
+
+                case "presence.offline":
+                    appendLine(`${params.DisplayName ?? params.displayName ?? params.UserId} has gone offline`, "notify");
                     break;
+
+                case "friend.requestReceived":
+                    console.log("FriendRequest:", params);
+                    appendLine(`Friend request from ${params.DisplayName ?? params.displayName ?? params.UserId}`, "notify");
+                    break;
+
+                case "party.gameModeChanged":
+                    console.log("PartyGameModeChanged:", params);
+                    appendLine(`Party game mode changed to: ${params.GameMode ?? params.gameMode}`, "notify");
+                    break;
+
                 default:
-                    console.error("no correct type");
+                    console.warn("Unhandled RPC notification method:", msg.method, params);
                     break;
             }
-    })
+            return;
+        }
 
+        console.error("Unrecognized message shape:", msg);
+    });
 </script>
 
 </html>
