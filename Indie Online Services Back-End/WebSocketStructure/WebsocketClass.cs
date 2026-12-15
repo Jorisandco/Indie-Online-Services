@@ -336,7 +336,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
         object paramsPayload,
         CancellationToken ct = default)
         {
-            var notification = new JsonRpcNotification("2.0", method, paramsPayload);
+            JsonRpcNotification notification = new("2.0", method, paramsPayload);
             byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(notification, JsonOptions));
 
             foreach (WebSocketModel target in recipients)
