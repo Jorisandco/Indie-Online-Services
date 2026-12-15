@@ -253,7 +253,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        public async Task NotifyFriends(Guid userId, MessageFunction function, CancellationToken ct = default)
+        public async Task NotifyFriendsAsync(Guid userId, MessageFunction function, CancellationToken ct = default)
         {
             try
             {
@@ -295,43 +295,6 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             {
                 return;
             }
-        }
-
-        public async Task NotifyFriendsAsync(Guid userId, MessageFunction function, CancellationToken ct = default)
-        {
-            if (function is not (MessageFunction.N_Online or MessageFunction.N_Offline))
-            {
-                return;
-            }
-
-            await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
-            IndieOnlineServicesContext context = scope.ServiceProvider.GetRequiredService<IndieOnlineServicesContext>();
-
-            string displayName = await context.users
-                .AsNoTracking()
-                .Where(u => u.user_id == userId)
-                .Select(u => u.display_name)
-                .FirstOrDefaultAsync(ct) ?? string.Empty;
-
-            List<Guid> friendIds = await context.friends
-                .AsNoTracking()
-                .Where(f => (f.AddresseeId == userId || f.RequesterId == userId) && f.Status == FriendshipStatus.accepted)
-                .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
-                .Distinct()
-                .ToListAsync(ct);
-
-            List<WebSocketModel> targets;
-            lock (_lock)
-            {
-                targets = _connections
-                    .Where(c => !c.IsDisposed && friendIds.Contains(c.UserId))
-                    .ToList();
-            }
-
-            string method = function == MessageFunction.N_Online ? "presence.online" : "presence.offline";
-            var payload = new PresenceChangedParams(userId, displayName, function == MessageFunction.N_Online);
-
-            await PushNotificationAsync(targets, method, payload, ct);
         }
 
         public async Task<bool> SendFriendRequestAsync(Guid senderUserId, Guid targetUserId, CancellationToken ct = default)
