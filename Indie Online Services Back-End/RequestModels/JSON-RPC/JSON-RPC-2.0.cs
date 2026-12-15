@@ -12,7 +12,7 @@ namespace Indie_Online_Services_Back_End.RequestModels
 
 	public sealed record JsonRpcResponse(
 		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
-		[property: JsonPropertyName("id")] JsonElement Id,
+		[property: JsonPropertyName("id")] JsonElement? Id,
 		[property: JsonPropertyName("result")] object? Result = null,
 		[property: JsonPropertyName("error")] JsonRpcError? Error = null
 	);
@@ -39,6 +39,16 @@ namespace Indie_Online_Services_Back_End.RequestModels
 		string Message
 	);
 
+	public sealed record SetPartyGameModeParams(Guid PartyId, string GameMode);
+
+	public sealed record PartyGameModeChangedParams(
+		Guid PartyId,
+		string GameMode,
+		Guid ChangedByUserId
+	);
+
+	public sealed record PresenceChangedParams(Guid UserId, string DisplayName, bool IsOnline);
+
 	public static class RpcErrorCodes
 	{
 		public const int ParseError = -32700;
@@ -46,5 +56,6 @@ namespace Indie_Online_Services_Back_End.RequestModels
 		public const int MethodNotFound = -32601;
 		public const int InvalidParams = -32602;
 		public const int InternalError = -32603;
+		public const int Forbidden = -32001;
 	}
 }

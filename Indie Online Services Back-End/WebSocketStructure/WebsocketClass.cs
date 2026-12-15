@@ -1,5 +1,6 @@
 ﻿using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
+using Indie_Online_Services_Back_End.RequestModels;
 using Indie_Online_Services_Back_End.RequestModels.FriendsController;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
@@ -11,12 +12,14 @@ using System.Text.Json;
 
 namespace Indie_Online_Services_Back_End.WebSocketStructure
 {
-    public class WebsocketClass(ILogger<WebsocketClass> _logger)
+    public class WebsocketClass(ILogger<WebsocketClass> _logger, IndieOnlineServicesContext context)
     {
         private readonly List<WebSocketModel> _connections = new();
-        private readonly string notifyChannel = "noti";
-        private readonly string DefaultChannel = "all";
         private readonly object _lock = new();
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
 
         public PresenceTransition addConnection(
             Guid PartyId,
@@ -31,7 +34,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             {
                 int previousCount = _connections.Count(c => c.UserId == UserId && !c.IsDisposed);
 
-                var model = new WebSocketModel(GameID, PartyId, UserId, null)
+                WebSocketModel model = new(GameID, PartyId, UserId, null)
                 {
                     displayName = _displayname,
                     currentChannel = _currentChannel,
@@ -49,45 +52,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        public async Task NotifyFriends(IndieOnlineServicesContext context, Guid userId, MessageFunction function)
-        {
-            if (function != MessageFunction.N_Offline && function != MessageFunction.N_Online) {
-                _logger.LogWarning("NotifyFriends function can only take MessageFunction.N_Offline or MessageFunction.N_Online other message functions aren't allowed");
-                return;
-            }
-
-            string userName = await context.users
-                    .AsNoTracking()
-                    .Where(u => u.user_id == userId)
-                    .Select(u => u.display_name)
-                    .FirstOrDefaultAsync() ?? string.Empty;
-
-            List<Guid> friends = await context.friends
-                .AsNoTracking()
-                .Where(f => (f.AddresseeId == userId || f.RequesterId == userId) && f.Status == FriendshipStatus.accepted)
-                .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
-                .Distinct()
-                .ToListAsync();
-
-            List<WebSocketModel> friendConnections = new List<WebSocketModel>();
-            lock (_lock)
-            {
-                foreach (Guid friendId in friends)
-                {
-
-                    WebSocketModel? connection = _connections.Find(c => c.UserId == friendId);
-                    if (connection == null) continue;
-
-                    friendConnections.Add(connection);
-                }
-            }
-            string message = function == MessageFunction.N_Online ? $"{userName} is now online" : $"{userName} has gone offline";
-            byte[] package = PackageMessage(new() { currentChannel = notifyChannel, Function = function, Type = MessageType.Notification, MessageData = message });
-
-            await send(package, friendConnections);
-        }
-
-        public PresenceTransition removeConnection(WebSocket webSocket)
+        public PresenceTransition RemoveConnection(WebSocket webSocket)
         {
             Guid? affectedUserId = null;
             int remainingCount = 0;
@@ -113,312 +78,314 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                 : PresenceTransition.None;
         }
 
-        public List<WebSocketModel> GetConnections()
+        public async Task HandleRpcMessageAsync(
+                string rawJson,
+                WebSocket senderSocket,
+                Guid senderUserId,
+                GameSpecificSettings settings,
+                CancellationToken ct = default)
         {
+            JsonRpcRequest? request;
+            try
+            {
+                request = JsonSerializer.Deserialize<JsonRpcRequest>(rawJson, JsonOptions);
+            }
+            catch (JsonException)
+            {
+                JsonRpcResponse ErrorResponse = new("2.0", null, null, new JsonRpcError(RpcErrorCodes.ParseError, "Invalid JSON"));
+                await SendRawJsonAsync(senderSocket, JsonSerializer.Serialize(ErrorResponse), ct);
+
+                return;
+            }
+
+            if (request is null || request.JsonRpc != "2.0" || string.IsNullOrWhiteSpace(request.Method))
+            {
+                if (HasValidId(request?.Id)) {
+                    await SendResponseAsync(senderSocket, request!.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.InvalidRequest, "Invalid JSON-RPC 2.0 request"), ct: ct));
+                }
+                return;
+            }
+
+            bool hasId = HasValidId(request.Id);
+
+            WebSocketModel? Sender;
             lock (_lock)
             {
-                return _connections.ToList();
+                Sender = _connections.Find(c => ReferenceEquals(c.connection, senderSocket) && !c.IsDisposed);
             }
-        }
 
-        public byte[] PackageMessage(IndieWebsocketContext MessageObject)
-        {
-            string json = JsonSerializer.Serialize(MessageObject);
-            return Encoding.UTF8.GetBytes(json);
-        }
-
-        public IndieWebsocketContext GetTextMessageTranslation(string Message, GameSpecificSettings settings, Guid UserId)
-        {
-            if (string.IsNullOrWhiteSpace(Message))
+            if (Sender is null)
             {
-                throw new ArgumentException("Message cannot be empty.", nameof(Message));
+                if (hasId)
+                {
+                    await SendResponseAsync(senderSocket, request.Id!.Value,
+                                        error: new JsonRpcError(RpcErrorCodes.InternalError, "Connection not registered"), ct: ct);
+                }
+                return;
             }
-
-            Dictionary<string, string>? chatMessage;
 
             try
             {
-                chatMessage = JsonSerializer.Deserialize<Dictionary<string, string>>(Message);
+                switch (request.Method)
+                {
+                    case "chat.send":
+                        await HandleChatSendAsync(request, Sender, settings, hasId, ct);
+                        break;
+                    case "party.setGameMode":
+                        await HandlePartySetGameModeAsync(request, Sender, hasId, ct);
+                        break;
+                    default:
+                        if (hasId)
+                        {
+                            await SendResponseAsync(senderSocket, request.Id!.Value,
+                                error: new JsonRpcError(RpcErrorCodes.MethodNotFound, $"Unknown method '{request.Method}'"), ct: ct);
+                        }
+                        break;
+                }
             }
-            catch (JsonException ex)
+            catch (Exception ex)
             {
-                throw new FormatException("Invalid JSON message format.", ex);
+                _logger.LogError(ex, "Error executing RPC method {Method} for user {UserId}", request.Method, senderUserId);
+                if (hasId)
+                {
+                    await SendResponseAsync(senderSocket, request.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.InternalError, "Internal server error"), ct: ct);
+                }
             }
-
-            if (chatMessage is null || UserId == Guid.Empty)
-            {
-                throw new Exception("Not a valid UserId.");
-            }
-
-            if (!chatMessage.TryGetValue("currentChannel", out string? Channel) ||
-                string.IsNullOrEmpty(Channel) ||
-                settings.Gamechat.AllowedChannels.FindIndex(gc => gc == Channel) == -1)
-            {
-                throw new Exception("No channel set or channel is not allowed");
-            }
-
-            chatMessage.TryGetValue("RecieverId", out string? _ReceiverId);
-
-            if (!chatMessage.TryGetValue("messageData", out string? messageData))
-            {
-                throw new KeyNotFoundException("Missing 'messageData' in chat message.");
-            }
-
-            WebSocketModel? connection;
-            lock (_lock)
-            {
-                connection = _connections.Find(c => c.UserId == UserId);
-            }
-
-            if (connection is null)
-            {
-                throw new Exception("PlayerNotFound");
-            }
-
-            string displayName = connection.displayName ?? "Unknown";
-            string messageTranslation = $"{displayName}: {messageData}";
-
-            return new IndieWebsocketContext
-            {
-                Type = MessageType.ChatMessage,
-                Function = MessageFunction.None,
-                MessageData = messageTranslation,
-                currentChannel = Channel,
-                RecieverId = _ReceiverId
-            };
         }
 
-        public async Task<bool> SendFriendRequest(Guid Sender, Guid userId, IndieOnlineServicesContext context)
+        private async Task HandleChatSendAsync(
+            JsonRpcRequest request,
+            WebSocketModel senderConn,
+            GameSpecificSettings settings,
+            bool hasId,
+            CancellationToken ct
+       )
         {
-            WebSocketModel? user;
-
-            lock (_lock)
+            SendChatParams? p = request.Params?.Deserialize<SendChatParams>(JsonOptions);
+            if (p is null || string.IsNullOrWhiteSpace(p.Channel) || string.IsNullOrWhiteSpace(p.Message))
             {
-                user = _connections.Find(c => c.UserId == userId);
+                if (hasId)
+                {
+                    await SendResponseAsync(senderConn.connection, request.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.InvalidParams, "channel and message are required"), ct: ct);
+                }
+                return;
             }
 
-            if (user is null || user.connection.State != WebSocketState.Open)
+            if (!settings.Gamechat.AllowedChannels.Contains(p.Channel))
+            {
+                if (hasId)
+                {
+                    await SendResponseAsync(senderConn.connection, request.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.InvalidParams, $"Channel '{p.Channel}' is not allowed"), ct: ct);
+                }
+                return;
+            }
+
+            List<WebSocketModel> recipients = GetChatRecipients(senderConn, p.Channel, p.ReceiverId);
+
+            ChatMessageReceivedParams Push = new(
+                    Channel: p.Channel,
+                    SenderId: senderConn.UserId,
+                    SenderName: senderConn.displayName ?? "Unkown",
+                    Message: p.Message
+                );
+
+            await PushNotificationAsync(recipients, "chat.messageReceived", Push, ct);
+
+            if (hasId)
+            {
+                await SendResponseAsync(senderConn.connection, request.Id!.Value,
+                    result: new { delivered = true }, ct: ct);
+            }
+        }
+
+        private async Task HandlePartySetGameModeAsync(
+        JsonRpcRequest request,
+        WebSocketModel Sender,
+        bool hasId,
+        CancellationToken ct)
+        {
+            SetPartyGameModeParams? p = request.Params?.Deserialize<SetPartyGameModeParams>(JsonOptions);
+            if (p is null || p.PartyId == Guid.Empty || string.IsNullOrWhiteSpace(p.GameMode))
+            {
+                if (hasId)
+                {
+                    await SendResponseAsync(Sender.connection, request.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.InvalidParams, "partyId and gameMode are required"), ct: ct);
+                }
+                return;
+            }
+
+            bool isLeader = Sender.PartyId == p.PartyId;
+            if (!isLeader)
+            {
+                if (hasId)
+                {
+                    await SendResponseAsync(Sender.connection, request.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.Forbidden, "Only the party leader can change the game mode"), ct: ct);
+                }
+                return;
+            }
+
+            List<WebSocketModel> partyMembers;
+            lock (_lock)
+            {
+                partyMembers = _connections
+                    .Where(c => !c.IsDisposed && c.PartyId == p.PartyId)
+                    .ToList();
+            }
+
+            var eventPayload = new PartyGameModeChangedParams(
+                PartyId: p.PartyId,
+                GameMode: p.GameMode,
+                ChangedByUserId: Sender.UserId
+            );
+
+            await PushNotificationAsync(partyMembers, "party.gameModeChanged", eventPayload, ct);
+
+            if (hasId)
+            {
+                await SendResponseAsync(Sender.connection, request.Id!.Value,
+                    result: new { ok = true, gameMode = p.GameMode }, ct: ct);
+            }
+        }
+
+        public async Task NotifyFriends(Guid userId, MessageFunction function, CancellationToken ct = default)
+        {
+            if (function is not (MessageFunction.N_Online or MessageFunction.N_Offline))
+            {
+                return;
+            }
+
+            string displayName = await context.users
+                .AsNoTracking()
+                .Where(u => u.user_id == userId)
+                .Select(u => u.display_name)
+                .FirstOrDefaultAsync(ct) ?? string.Empty;
+
+            List<Guid> friendIds = await context.friends
+                .AsNoTracking()
+                .Where(f => (f.AddresseeId == userId || f.RequesterId == userId) && f.Status == FriendshipStatus.accepted)
+                .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
+                .Distinct()
+                .ToListAsync(ct);
+
+            List<WebSocketModel> targets;
+            lock (_lock)
+            {
+                targets = _connections
+                    .Where(c => !c.IsDisposed && friendIds.Contains(c.UserId))
+                    .ToList();
+            }
+
+            string method = function == MessageFunction.N_Online ? "presence.online" : "presence.offline";
+            var payload = new PresenceChangedParams(userId, displayName, function == MessageFunction.N_Online);
+
+            await PushNotificationAsync(targets, method, payload, ct);
+        }
+
+        public async Task<bool> SendFriendRequestAsync(Guid senderUserId, Guid targetUserId, CancellationToken ct = default)
+        {
+            List<WebSocketModel> Target;
+            lock (_lock)
+            {
+                Target = _connections
+                    .Where(c => !c.IsDisposed && c.UserId == targetUserId && c.connection.State == WebSocketState.Open)
+                    .ToList();
+            }
+
+            if (Target.Count == 0)
             {
                 return false;
             }
 
             FriendsListItemReturnModel? sender = await context.users
-                .Where(u => u.user_id == Sender)
+                .AsNoTracking()
+                .Where(u => u.user_id == senderUserId)
                 .Select(u => new FriendsListItemReturnModel(u.user_id, u.display_name, u.is_online))
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(ct);
 
-            if (sender is null) return false;
-            string UserSenderData = Newtonsoft.Json.JsonConvert.SerializeObject(sender);
-            string message = UserSenderData ?? $"{sender.DisplayName} sent you a friend request";
-
-            IndieWebsocketContext friendRequestContext = new()
-            {
-                MessageData = message,
-                Function = MessageFunction.N_FriendRequest,
-                Type = MessageType.Notification,
-                currentChannel = notifyChannel
-            };
-
-            byte[] package = PackageMessage(friendRequestContext);
-
-            return await SendToConnectionAsync(
-                user,
-                package,
-                WebSocketMessageType.Text,
-                endOfMessage: true,
-                CancellationToken.None);
-        }
-
-        public bool SetChannel(Guid userId, string newChannel)
-        {
-            lock (_lock)
-            {
-                int connectionIndex = _connections.FindIndex(c => c.UserId == userId);
-                if (connectionIndex == -1)
-                {
-                    _logger.LogWarning("No player {UserId} found in connections when setting channel {Channel}.", userId, newChannel);
-                    return false;
-                }
-
-                WebSocketModel connection = _connections[connectionIndex];
-                connection.currentChannel = newChannel;
-                _connections[connectionIndex] = connection;
-
-                _logger.LogInformation("User {DisplayName} switched to channel {Channel}", connection.displayName, newChannel);
-                return true;
-            }
-        }
-
-        public void SetRecieverId(Guid userId, string? RecieverId)
-        {
-            if (!Guid.TryParse(RecieverId, out Guid reciever))
-            {
-                return;
-            }
-
-            lock (_lock)
-            {
-                int requestUserIndex = _connections.FindIndex(c => c.UserId == userId);
-                if (requestUserIndex != -1)
-                {
-                    _connections[requestUserIndex].RecieverId = reciever;
-                }
-            }
-        }
-
-        public async Task<bool> HandleMessage(IndieWebsocketContext Message, GameSpecificSettings settings, Guid userId)
-        {
-            List<string> channels = settings.Gamechat.AllowedChannels;
-            WebSocketModel? userConnection;
-            List<WebSocketModel> intendedReceivers;
-
-            lock (_lock)
-            {
-                userConnection = _connections.Find(c => c.UserId == userId);
-                if (userConnection is null)
-                {
-                    return false;
-                }
-
-                intendedReceivers = _connections.FindAll(c => c.SessionId == userConnection.SessionId).ToList();
-            }
-
-            if (channels.Count == 1)
-            {
-                byte[] package = PackageMessage(new()
-                {
-                    currentChannel = DefaultChannel,
-                    MessageData = Message.MessageData,
-                    Function = MessageFunction.None,
-                    Type = MessageType.ChatMessage
-                });
-
-                return await send(package, intendedReceivers);
-            }
-
-            if (channels.FindIndex(c => c == userConnection.currentChannel) == -1)
+            if (sender is null)
             {
                 return false;
             }
 
-            bool success = false;
-            switch (userConnection.currentChannel)
-            {
-                case "all":
-                    string messageAll = $"(all) {Message.MessageData}";
-                    byte[] packageAll = PackageMessage(new()
-                    {
-                        currentChannel = DefaultChannel,
-                        MessageData = messageAll,
-                        Function = MessageFunction.None,
-                        Type = MessageType.ChatMessage
-                    });
-
-                    success = await send(packageAll, intendedReceivers);
-                    _logger.LogInformation("AllChat sent: {Success}", success);
-                    break;
-
-                case "party":
-                    string messageParty = $"(party) {Message.MessageData}";
-                    List<WebSocketModel> intendedReceiversParty;
-                    lock (_lock)
-                    {
-                        intendedReceiversParty = _connections
-                            .FindAll(ir => ir.PartyId != Guid.Empty && ir.PartyId == userConnection.PartyId)
-                            .ToList();
-                    }
-
-                    byte[] packageParty = PackageMessage(new()
-                    {
-                        currentChannel = userConnection.currentChannel,
-                        MessageData = messageParty,
-                        Function = MessageFunction.None,
-                        Type = MessageType.ChatMessage
-                    });
-
-                    success = await send(packageParty, intendedReceiversParty);
-                    _logger.LogInformation("Party message sent: {Success}", success);
-                    break;
-
-                case "team":
-                    List<WebSocketModel> intendedReceiversTeam = intendedReceivers
-                        .FindAll(ir => ir.team == userConnection.team)
-                        .ToList();
-
-                    byte[] packageTeam = PackageMessage(new()
-                    {
-                        currentChannel = userConnection.currentChannel,
-                        MessageData = Message.MessageData,
-                        Function = MessageFunction.None,
-                        Type = MessageType.ChatMessage
-                    });
-
-                    success = await send(packageTeam, intendedReceiversTeam);
-                    _logger.LogInformation("Team message sent: {Success}", success);
-                    break;
-
-                case "dirrectmessage":
-                    string messagedm = $"(dm) {Message.MessageData}";
-                    List<WebSocketModel> intendedReceiversDm;
-                    lock (_lock)
-                    {
-                        intendedReceiversDm = _connections
-                            .FindAll(ir => userConnection.RecieverId.HasValue && ir.UserId == userConnection.RecieverId.Value)
-                            .ToList();
-                    }
-
-                    if (!intendedReceiversDm.Contains(userConnection))
-                    {
-                        intendedReceiversDm.Add(userConnection);
-                    }
-
-                    byte[] packagedm = PackageMessage(new()
-                    {
-                        currentChannel = userConnection.currentChannel,
-                        MessageData = messagedm,
-                        Function = MessageFunction.None,
-                        Type = MessageType.ChatMessage
-                    });
-
-                    success = await send(packagedm, intendedReceiversDm);
-                    _logger.LogInformation("DM sent: {Success}", success);
-                    break;
-
-                default:
-                    return false;
-            }
-
-            return success;
+            await PushNotificationAsync(Target, "friend.requestReceived", sender, ct);
+            return true;
         }
 
-        private async Task<bool> send(byte[] Package, List<WebSocketModel> IntendedConnections)
+        public async Task PushNotificationAsync(
+        IEnumerable<WebSocketModel> recipients,
+        string method,
+        object paramsPayload,
+        CancellationToken ct = default)
         {
-            bool allSucceeded = true;
+            var notification = new JsonRpcNotification("2.0", method, paramsPayload);
+            byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(notification, JsonOptions));
 
-            foreach (WebSocketModel c in IntendedConnections)
+            foreach (WebSocketModel target in recipients)
             {
-                bool sent = await SendToConnectionAsync(
-                    c,
-                    Package,
-                    WebSocketMessageType.Text,
-                    endOfMessage: true,
-                    CancellationToken.None);
-
-                if (!sent)
-                {
-                    allSucceeded = false;
-                }
+                await SendToConnectionAsync(target, bytes, WebSocketMessageType.Text, endOfMessage: true, ct);
             }
+        }
 
-            return allSucceeded;
+        private List<WebSocketModel> GetChatRecipients(WebSocketModel sender, string channel, Guid? receiverId)
+        {
+            lock (_lock)
+            {
+                return channel switch
+                {
+                    "party" => _connections
+                    .Where(c => !c.IsDisposed && c.PartyId != Guid.Empty && c.PartyId == sender.PartyId)
+                    .ToList(),
+
+                    "team" => _connections
+                    .Where(c => !c.IsDisposed && c.SessionId == sender.SessionId && c.team == sender.team)
+                    .ToList(),
+
+                    "directmessage" => _connections
+                        .Where(c => !c.IsDisposed &&
+                                    (c.UserId == sender.UserId || (receiverId.HasValue && c.UserId == receiverId.Value)))
+                        .ToList(),
+
+                    _ => _connections
+                        .Where(c => !c.IsDisposed && c.SessionId == sender.SessionId && c.SessionId == sender.SessionId)
+                        .ToList()
+                };
+            }
+        }
+
+        private static bool HasValidId(JsonElement? id) => id is { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined };
+
+        private static async Task SendResponseAsync(
+            WebSocket socket,
+            JsonElement id,
+            object? result = null,
+            JsonRpcError? error = null,
+            CancellationToken ct = default
+        )
+        {
+            JsonRpcResponse response = new("2.0", id, result, error);
+            string json = JsonSerializer.Serialize(response, JsonOptions);
+            await SendRawJsonAsync(socket, json, ct);
+        }
+
+        private static async Task SendRawJsonAsync(WebSocket socket, string json, CancellationToken ct)
+        {
+            if (socket.State != WebSocketState.Open) return;
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
+            await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, endOfMessage: true, ct);
         }
 
         private async Task<bool> SendToConnectionAsync(
             WebSocketModel target,
             byte[] payload,
-            WebSocketMessageType messageType = WebSocketMessageType.Text,
-            bool endOfMessage = true,
-            CancellationToken cancellationToken = default)
+            WebSocketMessageType messageType,
+            bool endOfMessage,
+            CancellationToken cancellationToken)
         {
             if (target.IsDisposed || target.connection.State != WebSocketState.Open)
             {
@@ -452,10 +419,15 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
             finally
             {
-                if (!target.IsDisposed)
+                try
                 {
-                    target.SendLock.Release();
+                    if (!target.IsDisposed)
+                    {
+                        target.SendLock.Release();
+                    }
                 }
+                catch (ObjectDisposedException)
+                { }
             }
         }
     }
