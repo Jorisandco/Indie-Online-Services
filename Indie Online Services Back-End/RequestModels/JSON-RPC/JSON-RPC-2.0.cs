@@ -1,19 +1,50 @@
-﻿using Indie_Online_Services_Back_End.RequestModels.JSON_RPC;
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Indie_Online_Services_Back_End.RequestModels
 {
-	public sealed record JsonRpcResponse<T>(
-		[property: JsonPropertyName("jsonrpc")] string JsonRpc = "2.0",
-		[property: JsonPropertyName("result")] T? Result = default,
-		[property: JsonPropertyName("error")] JsonRpcError? Error = null,
-		[property: JsonPropertyName("id")] JsonElement? Id = null)
-	{
-		public static JsonRpcResponse<T> Ok(T result, JsonElement? id = null) =>
-			new(JsonRpc: "2.0", Result: result, Error: null, Id: id);
+	public sealed record JsonRpcRequest(
+		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
+		[property: JsonPropertyName("method")] string Method,
+		[property: JsonPropertyName("params")] JsonElement? Params,
+		[property: JsonPropertyName("id")] JsonElement? Id
+	);
 
-		public static JsonRpcResponse<object?> Fail(int code, string message, JsonElement? id = null, object? data = null) =>
-			new(JsonRpc: "2.0", Result: null, Error: new JsonRpcError(code, message, data), Id: id);
+	public sealed record JsonRpcResponse(
+		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
+		[property: JsonPropertyName("id")] JsonElement Id,
+		[property: JsonPropertyName("result")] object? Result = null,
+		[property: JsonPropertyName("error")] JsonRpcError? Error = null
+	);
+
+	public sealed record JsonRpcNotification(
+		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
+		[property: JsonPropertyName("method")] string Method,
+		[property: JsonPropertyName("params")] object? Params
+	);
+
+	public sealed record JsonRpcError(
+		[property: JsonPropertyName("code")] int Code,
+		[property: JsonPropertyName("message")] string Message,
+		[property: JsonPropertyName("data")] object? Data = null
+	);
+
+	// Example method-specific params & push payload
+	public sealed record SendChatParams(string Channel, string Message, Guid? ReceiverId);
+
+	public sealed record ChatMessageReceivedParams(
+		string Channel,
+		Guid SenderId,
+		string SenderName,
+		string Message
+	);
+
+	public static class RpcErrorCodes
+	{
+		public const int ParseError = -32700;
+		public const int InvalidRequest = -32600;
+		public const int MethodNotFound = -32601;
+		public const int InvalidParams = -32602;
+		public const int InternalError = -32603;
 	}
 }
