@@ -48,8 +48,9 @@ namespace Indie_Online_Services_Back_End
         {
             builder.Services.AddSingleton(b => {
                 ILogger<WebsocketClass> logger = b.GetRequiredService<ILogger<WebsocketClass>>();
+                IServiceScopeFactory scopeFactory = b.GetRequiredService<IServiceScopeFactory>();
 
-                return new WebsocketClass(logger);
+                return new WebsocketClass(logger, scopeFactory);
             });
         }
 

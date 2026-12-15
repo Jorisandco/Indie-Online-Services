@@ -11,25 +11,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Indie_Online_Services_Back_End.Controllers
 {
     [ApiController]
-    public class WebSocketsController : ControllerBase
+    public class WebSocketsController(ILogger<WebSocketsController> _logger, SettingsLoader _settingsLoader, IndieOnlineServicesContext context,WebsocketClass webclass) : ControllerBase
     {
-        private readonly ILogger<WebSocketsController> _logger;
-        private readonly SettingsLoader _settingsLoader;
-        private readonly IndieOnlineServicesContext context;
-        private readonly WebsocketClass webclass;
-
-        public WebSocketsController(ILogger<WebSocketsController> logger, SettingsLoader loader, IndieOnlineServicesContext _context, WebsocketClass _webclass)
-        {
-            _logger = logger;
-            _settingsLoader = loader;
-            context = _context;
-            webclass = _webclass;
-        }
-
-        //[HttpGet("/ws")]
         [HttpGet("/ws/{gameid}/{userId:guid}")]
         public async Task Get([FromRoute] string gameid, Guid userId)
-        //public async Task Get()
         {
             if (!_settingsLoader.TryGetGameSettings(gameid, out GameSpecificSettings settings))
             {
@@ -64,11 +49,7 @@ namespace Indie_Online_Services_Back_End.Controllers
 
             if (joinTransition == PresenceTransition.WentOnline)
             {
-                await context.users
-                    .Where(u => u.user_id == userId)
-                    .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, true));
-
-                await webclass.NotifyFriends(context, userId, MessageFunction.N_Online);
+                await webclass.NotifyFriendsAsync(userId, MessageFunction.N_Online, HttpContext.RequestAborted);
             }
 
             try
@@ -92,12 +73,11 @@ namespace Indie_Online_Services_Back_End.Controllers
 
                             while (!result.EndOfMessage && !result.CloseStatus.HasValue && result.MessageType != WebSocketMessageType.Close)
                             {
-                                if (ms.Length > bufferSize)
+                                result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+                                if (ms.Length + result.Count > bufferSize)
                                 {
                                     throw new InvalidOperationException("WebSocket message exceeded maximum allowed size.");
                                 }
-
-                                result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
                                 ms.Write(buffer, 0, result.Count);
                             }
 
@@ -106,28 +86,10 @@ namespace Indie_Online_Services_Back_End.Controllers
                                 break;
                             }
 
-                            if (ms.Length > bufferSize)
-                            {
-                                throw new InvalidOperationException("WebSocket message exceeded maximum allowed size.");
-                            }
-
                             fullText = Encoding.UTF8.GetString(ms.ToArray());
                         }
 
-                        try
-                        {
-                            IndieWebsocketContext chatMessage = webclass.GetTextMessageTranslation(fullText, settings, userId);
-                            _logger.LogInformation("Received from {GameId}: {Message}", gameid, chatMessage.MessageData);
-
-                            webclass.SetChannel(userId, chatMessage.currentChannel);
-                            webclass.SetRecieverId(userId, chatMessage.RecieverId);
-
-                            await webclass.HandleMessage(chatMessage, settings, userId);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Error processing WebSocket message for user {UserId}.", userId);
-                        }
+                        await webclass.HandleRpcMessageAsync(fullText, webSocket, userId, settings, ct);
                     }
 
                     result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
@@ -136,10 +98,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                 if (webSocket.State == WebSocketState.CloseReceived)
                 {
                     WebSocketCloseStatus closeStatus = result.CloseStatus ?? WebSocketCloseStatus.NormalClosure;
-                    await webSocket.CloseAsync(
-                        closeStatus,
-                        result.CloseStatusDescription,
-                        CancellationToken.None);
+                    await webSocket.CloseAsync(closeStatus, result.CloseStatusDescription, CancellationToken.None);
                 }
             }
             catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
@@ -148,7 +107,7 @@ namespace Indie_Online_Services_Back_End.Controllers
             }
             finally
             {
-                PresenceTransition leaveTransition = webclass.removeConnection(webSocket);
+                PresenceTransition leaveTransition = webclass.RemoveConnection(webSocket);
 
                 if (leaveTransition == PresenceTransition.WentOffline)
                 {
@@ -156,7 +115,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                         .Where(u => u.user_id == userId)
                         .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, false));
 
-                    await webclass.NotifyFriends(context, userId, MessageFunction.N_Offline);
+                    await webclass.NotifyFriendsAsync(userId, MessageFunction.N_Offline);
                 }
 
                 webSocket.Dispose();

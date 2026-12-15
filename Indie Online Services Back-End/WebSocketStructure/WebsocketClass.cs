@@ -12,7 +12,7 @@ using System.Text.Json;
 
 namespace Indie_Online_Services_Back_End.WebSocketStructure
 {
-    public class WebsocketClass(ILogger<WebsocketClass> _logger, IndieOnlineServicesContext context)
+    public class WebsocketClass(ILogger<WebsocketClass> _logger, IServiceScopeFactory _scopeFactory)
     {
         private readonly List<WebSocketModel> _connections = new();
         private readonly object _lock = new();
@@ -102,7 +102,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             {
                 if (HasValidId(request?.Id)) {
                     await SendResponseAsync(senderSocket, request!.Id!.Value,
-                        error: new JsonRpcError(RpcErrorCodes.InvalidRequest, "Invalid JSON-RPC 2.0 request"), ct: ct));
+                        error: new JsonRpcError(RpcErrorCodes.InvalidRequest, "Invalid JSON-RPC 2.0 request"), ct: ct);
                 }
                 return;
             }
@@ -255,10 +255,57 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 
         public async Task NotifyFriends(Guid userId, MessageFunction function, CancellationToken ct = default)
         {
+            try
+            {
+                if (function is not (MessageFunction.N_Online or MessageFunction.N_Offline))
+                {
+                    return;
+                }
+
+                await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+                IndieOnlineServicesContext context = scope.ServiceProvider.GetRequiredService<IndieOnlineServicesContext>();
+
+                string displayName = await context.users
+                    .AsNoTracking()
+                    .Where(u => u.user_id == userId)
+                    .Select(u => u.display_name)
+                    .FirstOrDefaultAsync(ct) ?? string.Empty;
+
+                List<Guid> friendIds = await context.friends
+                    .AsNoTracking()
+                    .Where(f => (f.AddresseeId == userId || f.RequesterId == userId) && f.Status == FriendshipStatus.accepted)
+                    .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
+                    .Distinct()
+                    .ToListAsync(ct);
+
+                List<WebSocketModel> targets;
+                lock (_lock)
+                {
+                    targets = _connections
+                        .Where(c => !c.IsDisposed && friendIds.Contains(c.UserId))
+                        .ToList();
+                }
+
+                string method = function == MessageFunction.N_Online ? "presence.online" : "presence.offline";
+                var payload = new PresenceChangedParams(userId, displayName, function == MessageFunction.N_Online);
+
+                await PushNotificationAsync(targets, method, payload, ct);
+            }
+            catch (Exception)
+            {
+                return;
+            }
+        }
+
+        public async Task NotifyFriendsAsync(Guid userId, MessageFunction function, CancellationToken ct = default)
+        {
             if (function is not (MessageFunction.N_Online or MessageFunction.N_Offline))
             {
                 return;
             }
+
+            await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+            IndieOnlineServicesContext context = scope.ServiceProvider.GetRequiredService<IndieOnlineServicesContext>();
 
             string displayName = await context.users
                 .AsNoTracking()
@@ -301,6 +348,9 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             {
                 return false;
             }
+
+            await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+            IndieOnlineServicesContext context = scope.ServiceProvider.GetRequiredService<IndieOnlineServicesContext>();
 
             FriendsListItemReturnModel? sender = await context.users
                 .AsNoTracking()
