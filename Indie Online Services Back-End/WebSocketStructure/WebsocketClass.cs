@@ -253,11 +253,11 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        public async Task NotifyFriendsAsync(Guid userId, MessageFunction function, CancellationToken ct = default)
+        public async Task NotifyFriendsAsync(Guid userId, PresenceTransition function, CancellationToken ct = default)
         {
             try
             {
-                if (function is not (MessageFunction.N_Online or MessageFunction.N_Offline))
+                if (function is not (PresenceTransition.WentOnline or PresenceTransition.WentOffline))
                 {
                     return;
                 }
@@ -286,8 +286,8 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                         .ToList();
                 }
 
-                string method = function == MessageFunction.N_Online ? "presence.online" : "presence.offline";
-                var payload = new PresenceChangedParams(userId, displayName, function == MessageFunction.N_Online);
+                string method = function == PresenceTransition.WentOnline ? "presence.online" : "presence.offline";
+                var payload = new PresenceChangedParams(userId, displayName, function == PresenceTransition.WentOnline);
 
                 await PushNotificationAsync(targets, method, payload, ct);
             }

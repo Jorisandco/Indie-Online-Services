@@ -49,7 +49,7 @@ namespace Indie_Online_Services_Back_End.Controllers
 
             if (joinTransition == PresenceTransition.WentOnline)
             {
-                await webclass.NotifyFriendsAsync(userId, MessageFunction.N_Online, HttpContext.RequestAborted);
+                await webclass.NotifyFriendsAsync(userId, PresenceTransition.WentOnline, HttpContext.RequestAborted);
             }
 
             try
@@ -115,7 +115,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                         .Where(u => u.user_id == userId)
                         .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, false));
 
-                    await webclass.NotifyFriendsAsync(userId, MessageFunction.N_Offline);
+                    await webclass.NotifyFriendsAsync(userId, PresenceTransition.WentOffline);
                 }
 
                 webSocket.Dispose();
