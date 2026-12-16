@@ -24,13 +24,16 @@ namespace Indie_Online_Services_Back_End.RequestModels
         [JsonPropertyName("jsonrpc")] public string JsonRpc => "2.0";
     }
 
-    public sealed record JsonRpcNotification(
-		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
+	public sealed record JsonRpcNotification(
 		[property: JsonPropertyName("method")] string Method,
 		[property: JsonPropertyName("params")] object? Params
-	);
+    )
+    {
+        [JsonPropertyName("jsonrpc")] public string JsonRpc => "2.0";
+    }
 
-	public sealed record JsonRpcError(
+
+    public sealed record JsonRpcError(
 		[property: JsonPropertyName("code")] int Code,
 		[property: JsonPropertyName("message")] string Message,
 		[property: JsonPropertyName("data")] object? Data = null
