@@ -47,11 +47,6 @@ namespace Indie_Online_Services_Back_End.Controllers
             PresenceTransition joinTransition = webclass.addConnection(
                 Guid.Empty, Guid.Empty, webSocket, userId, displayName, "all", buffer);
 
-            if (joinTransition == PresenceTransition.WentOnline)
-            {
-                await webclass.NotifyFriendsAsync(userId, PresenceTransition.WentOnline, HttpContext.RequestAborted);
-            }
-
             try
             {
                 CancellationToken ct = HttpContext.RequestAborted;
@@ -108,15 +103,6 @@ namespace Indie_Online_Services_Back_End.Controllers
             finally
             {
                 PresenceTransition leaveTransition = webclass.RemoveConnection(webSocket);
-
-                if (leaveTransition == PresenceTransition.WentOffline)
-                {
-                    await context.users
-                        .Where(u => u.user_id == userId)
-                        .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, false));
-
-                    await webclass.NotifyFriendsAsync(userId, PresenceTransition.WentOffline);
-                }
 
                 webSocket.Dispose();
             }
