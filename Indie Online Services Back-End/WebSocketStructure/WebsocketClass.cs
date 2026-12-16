@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Indie_Online_Services_Back_End.WebSocketStructure
 {
@@ -18,7 +19,8 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
         private readonly object _lock = new();
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
-            PropertyNameCaseInsensitive = true
+            PropertyNameCaseInsensitive = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
         public PresenceTransition addConnection(
