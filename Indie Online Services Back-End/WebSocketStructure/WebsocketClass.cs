@@ -86,13 +86,14 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                 CancellationToken ct = default)
         {
             JsonRpcRequest? request;
+
             try
             {
                 request = JsonSerializer.Deserialize<JsonRpcRequest>(rawJson, JsonOptions);
             }
             catch (JsonException)
             {
-                JsonRpcResponse ErrorResponse = new("2.0", null, null, new JsonRpcError(RpcErrorCodes.ParseError, "Invalid JSON"));
+                JsonRpcErrorResponse ErrorResponse = new(null, new JsonRpcError(RpcErrorCodes.ParseError, "Invalid JSON"));
                 await SendRawJsonAsync(senderSocket, JsonSerializer.Serialize(ErrorResponse), ct);
 
                 return;
@@ -381,8 +382,10 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             CancellationToken ct = default
         )
         {
-            JsonRpcResponse response = new("2.0", id, result, error);
-            string json = JsonSerializer.Serialize(response, JsonOptions);
+            string json = error is not null
+                    ? JsonSerializer.Serialize(new JsonRpcErrorResponse(id, error), JsonOptions)
+                    : JsonSerializer.Serialize(new JsonRpcSuccessResponse(id, result), JsonOptions);
+
             await SendRawJsonAsync(socket, json, ct);
         }
 
