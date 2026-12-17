@@ -3,9 +3,6 @@ using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModels;
 using Indie_Online_Services_Back_End.RequestModels.FriendsController;
 using Indie_Online_Services_Back_End.Settings;
-using Indie_Online_Services_Back_End.Application.Abstractions;
-using Indie_Online_Services_Back_End.Application.Chat;
-using Indie_Online_Services_Back_End.Application.Errors;
 using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
 using Indie_Online_Services_Back_End.WebSocketStructure.websocketModel;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +14,6 @@ using System.Text.Json.Serialization;
 namespace Indie_Online_Services_Back_End.WebSocketStructure
 {
     public class WebsocketClass(ILogger<WebsocketClass> _logger, IServiceScopeFactory _scopeFactory)
-        : IChatMessagePublisher
     {
         private readonly List<WebSocketModel> _connections = new();
         private readonly object _lock = new();
@@ -151,14 +147,6 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                         break;
                 }
             }
-            catch (AppValidationException ex)
-            {
-                if (hasId)
-                {
-                    await SendResponseAsync(senderSocket, request.Id!.Value,
-                        error: new JsonRpcError(RpcErrorCodes.InvalidParams, ex.Message), ct: ct);
-                }
-            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error executing RPC method {Method} for user {UserId}", request.Method, senderUserId);
@@ -178,71 +166,43 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             CancellationToken ct
        )
         {
-            SendMessage? command;
-            try
+            SendChatParams? p = request.Params?.Deserialize<SendChatParams>(JsonOptions);
+            if (p is null || string.IsNullOrWhiteSpace(p.Channel) || string.IsNullOrWhiteSpace(p.Message))
             {
-                command = request.Params?.Deserialize<SendMessage>(JsonOptions);
-            }
-            catch (JsonException)
-            {
-                throw new AppValidationException("params must contain valid chat fields");
-            }
-
-            if (command is null)
-            {
-                throw new AppValidationException("channel and message are required");
+                if (hasId)
+                {
+                    await SendResponseAsync(senderConn.connection, request.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.InvalidParams, "channel and message are required"), ct: ct);
+                }
+                return;
             }
 
-            await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
-            IHandler<SendMessage, SendMessageResult> handler =
-                scope.ServiceProvider.GetRequiredService<IHandler<SendMessage, SendMessageResult>>();
-            RpcCallContext context = new(
-                senderConn.UserId,
-                senderConn.displayName,
-                settings,
-                senderConn.SessionId,
-                senderConn.PartyId,
-                senderConn.team);
-            SendMessageResult result = await handler.HandleAsync(command, context, ct);
+            if (!settings.Gamechat.AllowedChannels.Contains(p.Channel))
+            {
+                if (hasId)
+                {
+                    await SendResponseAsync(senderConn.connection, request.Id!.Value,
+                        error: new JsonRpcError(RpcErrorCodes.InvalidParams, $"Channel '{p.Channel}' is not allowed"), ct: ct);
+                }
+                return;
+            }
+
+            List<WebSocketModel> recipients = GetChatRecipients(senderConn, p.Channel, p.ReceiverId);
+
+            ChatMessageReceivedParams Push = new(
+                    Channel: p.Channel,
+                    SenderId: senderConn.UserId,
+                    SenderName: senderConn.displayName ?? "Unkown",
+                    Message: p.Message
+                );
+
+            await PushNotificationAsync(recipients, "chat.messageReceived", Push, ct);
 
             if (hasId)
             {
                 await SendResponseAsync(senderConn.connection, request.Id!.Value,
-                    result: new { delivered = result.Delivered }, ct: ct);
+                    result: new { delivered = true }, ct: ct);
             }
-        }
-
-        public async Task PublishAsync(
-            RpcCallContext sender,
-            string channel,
-            Guid? receiverId,
-            string message,
-            CancellationToken ct)
-        {
-            WebSocketModel? senderConnection;
-            lock (_lock)
-            {
-                senderConnection = _connections.FirstOrDefault(c =>
-                    !c.IsDisposed &&
-                    c.UserId == sender.UserId &&
-                    c.SessionId == sender.SessionId &&
-                    c.PartyId == sender.PartyId &&
-                    c.team == sender.Team);
-            }
-
-            if (senderConnection is null)
-            {
-                throw new InvalidOperationException("The sending connection is no longer registered.");
-            }
-
-            List<WebSocketModel> recipients = GetChatRecipients(senderConnection, channel, receiverId);
-            ChatMessageReceivedParams notification = new(
-                Channel: channel,
-                SenderId: sender.UserId,
-                SenderName: sender.DisplayName,
-                Message: message);
-
-            await PushNotificationAsync(recipients, "chat.messageReceived", notification, ct);
         }
 
         private async Task HandlePartySetGameModeAsync(

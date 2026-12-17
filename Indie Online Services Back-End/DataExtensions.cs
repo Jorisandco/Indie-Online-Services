@@ -2,8 +2,6 @@
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.Settings;
-using Indie_Online_Services_Back_End.Application.Abstractions;
-using Indie_Online_Services_Back_End.Application.Chat;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -54,9 +52,6 @@ namespace Indie_Online_Services_Back_End
 
                 return new WebsocketClass(logger, scopeFactory);
             });
-            builder.Services.AddSingleton<IChatMessagePublisher>(b =>
-                b.GetRequiredService<WebsocketClass>());
-            builder.Services.AddScoped<IHandler<SendMessage, SendMessageResult>, SendMessageHandler>();
         }
 
         public static void CreateDatabase(this WebApplicationBuilder builder)
