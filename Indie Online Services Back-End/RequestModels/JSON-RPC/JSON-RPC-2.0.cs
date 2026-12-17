@@ -39,9 +39,7 @@ namespace Indie_Online_Services_Back_End.RequestModels
 		[property: JsonPropertyName("data")] object? Data = null
 	);
 
-	// Example method-specific params & push payload
-	public sealed record SendChatParams(string Channel, string Message, Guid? ReceiverId);
-
+	// Push payloads
 	public sealed record ChatMessageReceivedParams(
 		string Channel,
 		Guid SenderId,
