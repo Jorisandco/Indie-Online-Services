@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -32,6 +32,12 @@
 
   <ItemGroup>
     <Folder Include="Database\Migrations\" />
+    <Folder Include="WebSocketStructure\Methods\Events\" />
+    <Folder Include="WebSocketStructure\Methods\Notification\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="RequestModels\JSON-RPC\JSON-RPC-2.0.cs" />
   </ItemGroup>
 
 </Project>

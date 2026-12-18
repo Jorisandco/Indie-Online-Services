@@ -6,10 +6,11 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.CreateDatabase();
 
-builder.LoadGameSettings();
-builder.CreateWebSocketClass();
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.LoadGameSettings();
+builder.CreateWebSocketClass();
 
 WebApplication app = builder.Build();
 
