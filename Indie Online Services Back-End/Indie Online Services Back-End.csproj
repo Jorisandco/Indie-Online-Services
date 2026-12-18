@@ -32,6 +32,8 @@
 
   <ItemGroup>
     <Folder Include="Database\Migrations\" />
+    <Folder Include="WebSocketStructure\Methods\Events\" />
+    <Folder Include="WebSocketStructure\Methods\Notification\" />
   </ItemGroup>
 
   <ItemGroup>

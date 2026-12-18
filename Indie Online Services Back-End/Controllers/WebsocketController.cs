@@ -11,8 +11,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Indie_Online_Services_Back_End.Controllers
 {
     [ApiController]
-    public class WebSocketsController(ILogger<WebSocketsController> _logger, SettingsLoader _settingsLoader, IndieOnlineServicesContext context,WebsocketClass webclass) : ControllerBase
+    public class WebSocketsController(ILogger<WebSocketsController> _logger, SettingsLoader _settingsLoader, IndieOnlineServicesContext context, WebsocketClass webclass) : ControllerBase
     {
+        HandleWebSocketRPC socketHandler = new();
+        private const int MaxConcurrentHandlersPerClient = 16;
+        private SemaphoreSlim _semaphore = new(MaxConcurrentHandlersPerClient);
+
         [HttpGet("/ws/{gameid}/{userId:guid}")]
         public async Task Get([FromRoute] string gameid, Guid userId)
         {
@@ -50,60 +54,44 @@ namespace Indie_Online_Services_Back_End.Controllers
             try
             {
                 CancellationToken ct = HttpContext.RequestAborted;
-                WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
 
-                while (!result.CloseStatus.HasValue && result.MessageType != WebSocketMessageType.Close)
+                while (!ct.IsCancellationRequested)
                 {
-                    if (result.MessageType == WebSocketMessageType.Text)
+                    WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+
+                    if (result.CloseStatus.HasValue || result.MessageType == WebSocketMessageType.Close)
+                        break;
+
+                    if (result.MessageType != WebSocketMessageType.Text) continue; // skip loop if not text
+
+                    string message = Encoding.UTF8.GetString(buffer, 0, result.Count);
+
+                    await _semaphore.WaitAsync(ct);
+
+                    _ = Task.Run(async () =>
                     {
-                        string fullText;
-                        if (result.EndOfMessage)
+                        try
                         {
-                            fullText = Encoding.UTF8.GetString(buffer, 0, result.Count);
+                            await socketHandler.HandleSocketMessage(message);
                         }
-                        else
+                        finally
                         {
-                            using MemoryStream ms = new();
-                            ms.Write(buffer, 0, result.Count);
-
-                            while (!result.EndOfMessage && !result.CloseStatus.HasValue && result.MessageType != WebSocketMessageType.Close)
-                            {
-                                result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
-                                if (ms.Length + result.Count > bufferSize)
-                                {
-                                    throw new InvalidOperationException("WebSocket message exceeded maximum allowed size.");
-                                }
-                                ms.Write(buffer, 0, result.Count);
-                            }
-
-                            if (result.CloseStatus.HasValue || result.MessageType == WebSocketMessageType.Close)
-                            {
-                                break;
-                            }
-
-                            fullText = Encoding.UTF8.GetString(ms.ToArray());
+                            _semaphore.Release();
                         }
-
-                        await webclass.HandleRpcMessageAsync(fullText, webSocket, userId, settings, ct);
-                    }
-
-                    result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
-                }
-
-                if (webSocket.State == WebSocketState.CloseReceived)
-                {
-                    WebSocketCloseStatus closeStatus = result.CloseStatus ?? WebSocketCloseStatus.NormalClosure;
-                    await webSocket.CloseAsync(closeStatus, result.CloseStatusDescription, CancellationToken.None);
+                    });
                 }
             }
             catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
             {
-                _logger.LogDebug("WebSocket connection aborted for user {UserId} in game {GameId}.", userId, gameid);
+                // Normal disconnect
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "WebSocket loop error for user {UserId}", userId);
             }
             finally
             {
-                PresenceTransition leaveTransition = webclass.RemoveConnection(webSocket);
-
+                webclass.RemoveConnection(webSocket);
                 webSocket.Dispose();
             }
         }
