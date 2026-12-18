@@ -25,7 +25,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 
         public PresenceTransition addConnection(
             Guid PartyId,
-            Guid GameID,
+            Guid SessionId,
             WebSocket _connection,
             Guid UserId,
             string _displayname,
@@ -36,7 +36,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             {
                 int previousCount = _connections.Count(c => c.UserId == UserId && !c.IsDisposed);
 
-                WebSocketModel model = new(GameID, PartyId, UserId, null)
+                WebSocketModel model = new(SessionId, PartyId, UserId, null)
                 {
                     displayName = _displayname,
                     currentChannel = _currentChannel,
