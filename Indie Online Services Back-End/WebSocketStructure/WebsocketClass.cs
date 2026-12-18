@@ -18,6 +18,10 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
+        public WebSocketModel? GetSelf(Guid Id) => _connections.Find(c => c.UserId == Id);
+
+
+
         public PresenceTransition addConnection(
             Guid PartyId,
             Guid SessionId,
@@ -101,7 +105,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        private static async Task SendResponseAsync(
+        public static async Task SendResponseAsync(
             WebSocket socket,
             JsonElement id,
             object? result = null,

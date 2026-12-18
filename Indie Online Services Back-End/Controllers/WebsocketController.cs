@@ -72,7 +72,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                     {
                         try
                         {
-                            await socketHandler.HandleSocketMessage(message);
+                            await socketHandler.HandleSocketMessage(message, userId, webclass);
                         }
                         finally
                         {

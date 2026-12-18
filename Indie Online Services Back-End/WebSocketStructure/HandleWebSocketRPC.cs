@@ -1,4 +1,6 @@
 ﻿using Indie_Online_Services_Back_End.RequestModels;
+using Indie_Online_Services_Back_End.WebSocketStructure.Methods.Abstraction;
+using Indie_Online_Services_Back_End.WebSocketStructure.Methods.Chat;
 using System.Reflection.Metadata;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,7 +15,12 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
-        public async Task<bool> HandleSocketMessage(string jsonString)
+        private readonly Dictionary<string, IHandler> _handlers = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["chat.send"] = new sendChatMessage()
+        };
+
+        public async Task<bool> HandleSocketMessage(string jsonString, Guid userId, WebsocketClass websocketObject)
         {
             JsonRpcRequest? request;
             try
@@ -28,26 +35,10 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             if (request is null || string.IsNullOrWhiteSpace(request.Method))
                 return false;
 
-            await HandleRPC(request);
-            return true;
-        }
+            if (!_handlers.TryGetValue(request.Method, out IHandler? handler))
+                return false;
 
-        protected async Task<bool> HandleRPC(JsonRpcRequest RPCMessage)
-        {
-            string methodPrefix = RPCMessage.Method.Split('.')[0];
-
-            return methodPrefix switch
-            {
-                "chat" => chatEvent(RPCMessage),
-                "notification" => notificationEvent(RPCMessage),
-                "event" => eventHandler(RPCMessage),
-                _ => Task.FromResult(false)
-            };
-        }
-
-        protected async Task<bool> chatEvent(JsonRpcRequest eventObject)
-        {
-            return true;
+            return await handler.HandleAsync(request, websocketObject, userId);
         }
     }
 }
