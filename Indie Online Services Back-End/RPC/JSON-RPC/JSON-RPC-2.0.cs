@@ -12,17 +12,14 @@ namespace Indie_Online_Services_Back_End.RequestModels
 
 	public sealed record JsonRpcSuccessResponse(
 		[property: JsonPropertyName("id")] JsonElement? Id,
-		[property: JsonPropertyName("result")] object? Result = null,
-		[property: JsonPropertyName("error")] JsonRpcError? Error = null
+		[property: JsonPropertyName("result")] object? Result = null
 	)
 	{
 		public string jsonrpc => "2.0";
     }
 
 	public sealed record JsonRpcErrorResponse(
-		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
 		[property: JsonPropertyName("id")] JsonElement? Id,
-		[property: JsonPropertyName("result")] object? Result = null,
 		[property: JsonPropertyName("error")] JsonRpcError? Error = null
     )
     {
@@ -70,4 +67,12 @@ namespace Indie_Online_Services_Back_End.RequestModels
 		public const int InternalError = -32603;
 		public const int Forbidden = -32001;
 	}
+
+    public sealed record RpcHandlerDescriptor(string MethodName, Type HandlerType);
+
+    [AttributeUsage(AttributeTargets.Class, Inherited = false)]
+    public sealed class RpcMethodAttribute(string name) : Attribute
+    {
+        public string Name { get; } = name;
+    }
 }

@@ -1,6 +1,10 @@
 ﻿using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
+using Indie_Online_Services_Back_End.RequestModels;
+using Indie_Online_Services_Back_End.RPC;
+using System.Reflection;
+using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +46,27 @@ namespace Indie_Online_Services_Back_End
 
                 return new SettingsLoader(fileLocation, logger);
             });
+        }
+
+        public static void CreateRPCMethods(this WebApplicationBuilder builder)
+        {
+            Assembly[] assemblies = new[] { Assembly.GetExecutingAssembly() };
+
+            List<RpcHandlerDescriptor> descriptors = assemblies
+                .SelectMany(a => a.GetTypes())
+                .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IRPCHandler)))
+                .SelectMany(t => t.GetCustomAttributes<RpcMethodAttribute>(inherit: false)
+                    .Select(attr => new RpcHandlerDescriptor(attr.Name, t)))
+                .ToList();
+
+            foreach (RpcHandlerDescriptor? descriptor in descriptors)
+            {
+                builder.Services.AddSingleton(descriptor.HandlerType);
+                Console.WriteLine(descriptor.MethodName);
+            }
+
+            builder.Services.AddSingleton(descriptors);
+            builder.Services.AddSingleton<RpcMethods>();
         }
 
         public static void CreateWebSocketClass(this WebApplicationBuilder builder)

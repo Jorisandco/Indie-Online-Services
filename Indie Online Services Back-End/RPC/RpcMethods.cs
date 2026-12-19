@@ -1,4 +1,5 @@
-﻿using Indie_Online_Services_Back_End.RPC.Interfaces;
+﻿using Indie_Online_Services_Back_End.RequestModels;
+using Indie_Online_Services_Back_End.RPC.Interfaces;
 
 namespace Indie_Online_Services_Back_End.RPC
 {
@@ -6,6 +7,20 @@ namespace Indie_Online_Services_Back_End.RPC
     public class RpcMethods
     {
         // when class constructs load in methods
-        public readonly IReadOnlyDictionary<string, IRPCHandler> Methods;
+        public IReadOnlyDictionary<string, IRPCHandler> Methods { get; }
+
+        public RpcMethods(IServiceProvider services, IEnumerable<RpcHandlerDescriptor> descriptors)
+        {
+            Dictionary<string, IRPCHandler> map = new Dictionary<string, IRPCHandler>(StringComparer.Ordinal);
+
+            foreach (RpcHandlerDescriptor descriptor in descriptors)
+            {
+                IRPCHandler handler = (IRPCHandler)services.GetRequiredService(descriptor.HandlerType);
+                map.Add(descriptor.MethodName, handler); // throws on duplicate method names
+                Console.WriteLine(descriptor.MethodName);
+            }
+
+            Methods = map;
+        }
     }
 }

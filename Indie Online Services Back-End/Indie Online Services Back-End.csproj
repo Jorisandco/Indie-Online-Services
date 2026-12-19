@@ -33,7 +33,6 @@
 
   <ItemGroup>
     <Folder Include="Database\Migrations\" />
-    <Folder Include="RPC\Handlers\Chat\" />
     <Folder Include="RPC\Handlers\Friends\" />
     <Folder Include="RPC\Handlers\Notifications\" />
   </ItemGroup>

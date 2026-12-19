@@ -8,6 +8,7 @@ builder.CreateDatabase();
 
 builder.LoadGameSettings();
 builder.CreateWebSocketClass();
+builder.CreateRPCMethods();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
