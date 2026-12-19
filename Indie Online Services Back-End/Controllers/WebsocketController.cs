@@ -7,6 +7,11 @@ using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Indie_Online_Services_Back_End.RPC;
+using Indie_Online_Services_Back_End.RequestModels;
+using System.Text.Json;
+using Indie_Online_Services_Back_End.RPC.Delegates;
+using Indie_Online_Services_Back_End.RPC.Interfaces;
 
 namespace Indie_Online_Services_Back_End.Controllers
 {
@@ -17,14 +22,17 @@ namespace Indie_Online_Services_Back_End.Controllers
         private readonly SettingsLoader _settingsLoader;
         private readonly IndieOnlineServicesContext context;
         private readonly WebsocketClass webclass;
+        private readonly RpcMethods methods;
         private readonly SemaphoreSlim ConnectionHandling = new(64, 64);
+        private readonly SemaphoreSlim MessageThrottle = new(126);
 
-        public WebSocketsController(ILogger<WebSocketsController> logger, SettingsLoader loader, IndieOnlineServicesContext _context, WebsocketClass _webclass, RPCMethod)
+        public WebSocketsController(ILogger<WebSocketsController> logger, SettingsLoader loader, IndieOnlineServicesContext _context, WebsocketClass _webclass, RpcMethods _methods)
         {
             _logger = logger;
             _settingsLoader = loader;
             context = _context;
             webclass = _webclass;
+            methods = _methods;
         }
 
         //[HttpGet("/ws")]
@@ -124,13 +132,31 @@ namespace Indie_Online_Services_Back_End.Controllers
                             fullText = Encoding.UTF8.GetString(ms.ToArray());
                         }
 
+                        await MessageThrottle.WaitAsync();
                         try
                         {
+                            JsonRpcRequest? RPCMessage = JsonSerializer.Deserialize<JsonRpcRequest>(fullText);
 
+                            if (RPCMessage is null) throw new Exception("Invalid RPC message");
+
+                            IRPCHandler HandleMessage = methods.Methods[RPCMessage.Method];
+
+                            if (HandleMessage is null) throw new Exception("Invalid RPC method");
+
+                            RPCDelegate Handle = HandleMessage.Handle;
+                            await Handle(RPCMessage, ct);
+                        }
+                        catch (JsonException)
+                        {
+                            //await SendRpcErrorAsync(webSocket, id: null, code: -32700, message: "Parse error", cancellationToken);
                         }
                         catch (Exception ex)
                         {
                             _logger.LogWarning(ex, "Error processing WebSocket message for user {UserId}.", userId);
+                        }
+                        finally
+                        {
+                            MessageThrottle.Release();
                         }
                     }
 
@@ -159,3 +185,4 @@ namespace Indie_Online_Services_Back_End.Controllers
         }
     }
 }
+    

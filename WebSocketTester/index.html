@@ -19,17 +19,27 @@
 <script>
     let playerId = "9d1d38c8-0a3d-4b87-862f-b36a90ab5da7"
 
-    let playerMessage = {
-        currentChannel: "all",
-        RecieverId: "",
-        messageData: "The Message"
+    let messageParams = {
+		 Channel : "all",
+		 SenderId : playerId,
+		 SenderName : "JorisandCo",
+		 Message : "myMessage"
+    }
+
+    function getSendingData(method, id, params = {}){
+        return {
+            jsonrpc: "2.0",
+            method: method,
+            params: params,
+            id
+        }
     }
 
     const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerId}`)
     socket.addEventListener("open", (event) => {
         console.log(event);
 
-        socket.send(JSON.stringify(playerMessage))
+        socket.send(JSON.stringify(getSendingData("chat.send", 1, messageParams)))
     })
 
     socket.addEventListener("message", (event) => {

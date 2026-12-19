@@ -11,13 +11,14 @@ namespace Indie_Online_Services_Back_End.RPC
 
         public RpcMethods(IServiceProvider services, IEnumerable<RpcHandlerDescriptor> descriptors)
         {
+            Console.WriteLine($"RpcMethods ctor received descriptors: {descriptors.Count()}");
             Dictionary<string, IRPCHandler> map = new Dictionary<string, IRPCHandler>(StringComparer.Ordinal);
 
             foreach (RpcHandlerDescriptor descriptor in descriptors)
             {
                 IRPCHandler handler = (IRPCHandler)services.GetRequiredService(descriptor.HandlerType);
                 map.Add(descriptor.MethodName, handler); // throws on duplicate method names
-                Console.WriteLine(descriptor.MethodName);
+                Console.WriteLine($"Registering RPC method: '{descriptor.MethodName}' -> {descriptor.HandlerType.Name}");
             }
 
             Methods = map;

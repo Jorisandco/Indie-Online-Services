@@ -1,11 +1,5 @@
-﻿using Indie_Online_Services_Back_End.Database;
-using Indie_Online_Services_Back_End.Models;
-using Indie_Online_Services_Back_End.RequestModels;
-using Indie_Online_Services_Back_End.RequestModels.FriendsController;
-using Indie_Online_Services_Back_End.Settings;
-using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
+﻿using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
 using Indie_Online_Services_Back_End.WebSocketStructure.websocketModel;
-using Microsoft.EntityFrameworkCore;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -78,10 +72,14 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                 : PresenceTransition.None;
         }
 
-        private List<WebSocketModel> GetChatRecipients(WebSocketModel sender, string channel, Guid? receiverId)
+        public List<WebSocketModel> GetChatRecipients(Guid senderId, string channel, Guid? receiverId)
         {
             lock (_lock)
             {
+                WebSocketModel? sender = _connections.Find(c => c.UserId == senderId);
+
+                if (sender is null) return new List<WebSocketModel>();
+
                 return channel switch
                 {
                     "party" => _connections
@@ -104,7 +102,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        private static async Task SendRawJsonAsync(WebSocket socket, string json, CancellationToken ct)
+        public async Task SendRawJsonAsync(WebSocket socket, string json, CancellationToken ct)
         {
             if (socket.State != WebSocketState.Open) return;
             byte[] bytes = Encoding.UTF8.GetBytes(json);
