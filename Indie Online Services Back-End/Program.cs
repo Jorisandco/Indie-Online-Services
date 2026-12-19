@@ -1,5 +1,6 @@
-using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End;
+using Indie_Online_Services_Back_End.Classes;
+using Indie_Online_Services_Back_End.RPC;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -16,9 +17,9 @@ WebApplication app = builder.Build();
 
 app.CreateSettingloaderObject();
 app.CreateWebSocketClassObject();
+app.CreateRPCMethodObject();
 
 app.MigrateDb();
-
 
 if (app.Environment.IsDevelopment())
 {

@@ -20,6 +20,11 @@ namespace Indie_Online_Services_Back_End
             context.Database.Migrate();
         }
 
+        public static void CreateRPCMethodObject(this WebApplication app)
+        {
+            RpcMethods rpcMethods = app.Services.GetRequiredService<RpcMethods>();
+        }
+
         public static async void CreateSettingloaderObject(this WebApplication app)
         {
             SettingsLoader settingsLoader = app.Services.GetRequiredService<SettingsLoader>();
@@ -62,10 +67,9 @@ namespace Indie_Online_Services_Back_End
             foreach (RpcHandlerDescriptor? descriptor in descriptors)
             {
                 builder.Services.AddSingleton(descriptor.HandlerType);
-                Console.WriteLine(descriptor.MethodName);
             }
 
-            builder.Services.AddSingleton(descriptors);
+            builder.Services.AddSingleton<IEnumerable<RpcHandlerDescriptor>>(descriptors);
             builder.Services.AddSingleton<RpcMethods>();
         }
 
