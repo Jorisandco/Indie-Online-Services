@@ -11,10 +11,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="RequestModels\JSON-RPC-2.0.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
@@ -37,10 +33,13 @@
 
   <ItemGroup>
     <Folder Include="Database\Migrations\" />
+    <Folder Include="RPC\Handlers\Chat\" />
+    <Folder Include="RPC\Handlers\Friends\" />
+    <Folder Include="RPC\Handlers\Notifications\" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="RequestModels\JSON-RPC\JSON-RPC-2.0.cs" />
+    <None Include="RPC\JSON-RPC\JSON-RPC-2.0.cs" />
   </ItemGroup>
 
 </Project>

@@ -10,14 +10,26 @@ namespace Indie_Online_Services_Back_End.RequestModels
 		[property: JsonPropertyName("id")] JsonElement? Id
 	);
 
-	public sealed record JsonRpcResponse(
+	public sealed record JsonRpcSuccessResponse(
+		[property: JsonPropertyName("id")] JsonElement? Id,
+		[property: JsonPropertyName("result")] object? Result = null,
+		[property: JsonPropertyName("error")] JsonRpcError? Error = null
+	)
+	{
+		public string jsonrpc => "2.0";
+    }
+
+	public sealed record JsonRpcErrorResponse(
 		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
 		[property: JsonPropertyName("id")] JsonElement? Id,
 		[property: JsonPropertyName("result")] object? Result = null,
 		[property: JsonPropertyName("error")] JsonRpcError? Error = null
-	);
+    )
+    {
+        public string jsonrpc => "2.0";
+    }
 
-	public sealed record JsonRpcNotification(
+    public sealed record JsonRpcNotification(
 		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
 		[property: JsonPropertyName("method")] string Method,
 		[property: JsonPropertyName("params")] object? Params
