@@ -13,31 +13,6 @@ namespace Indie_Online_Services_Back_End.Controllers;
 [Route("api/[controller]/{GameId}")]
 public class FriendsController(IndieOnlineServicesContext context, SettingsLoader settingsLoader, WebsocketClass webclass, ILogger<FriendsController> _logger) : ControllerBase
 {
-    [HttpGet("get-friends-requests/{userid:guid}")]
-    public async Task<ActionResult<IEnumerable<FriendsListItemReturnModel>>> GetFriendsRequests([FromRoute] FriendsListItemRequestModel request)
-    {
-        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, request.GameId, context, request.UserId);
-        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
-
-        // get id's of friends
-        List<Guid> friendRequests = await context.friends
-            .Where(f => (f.AddresseeId == request.UserId) && f.Status == FriendshipStatus.pending)
-            .AsNoTracking()
-            .Select(f => f.RequesterId == request.UserId ? f.AddresseeId : f.RequesterId)
-            .ToListAsync();
-
-        // find them in the user table 
-        List<FriendsListItemReturnModel> friends = await context.users
-            .Where(u => friendRequests.Contains(u.user_id))
-            .AsNoTracking()
-            .Select(u => new FriendsListItemReturnModel(u.user_id, u.display_name, u.is_online))
-            .ToListAsync();
-
-        _logger.LogInformation($"Friend Requests send to {request.UserId} Successfully");
-
-        return Ok(friends);
-    }
-
     [HttpPut("accept-friend-request/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<object>>> AcceptFriendRequest([FromRoute] AcceptFriendRequestModelRoute Routerequest, [FromQuery] AcceptFriendRequestModelQuery request)
     {
