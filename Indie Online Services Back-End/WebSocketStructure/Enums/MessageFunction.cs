@@ -2,7 +2,10 @@
 {
     public enum MessageFunction
     {
-        None = 0, // used for chat messages
+        // N: Notification
+        // C: Chat
+        // E Event like changing gamemode or something 
+        C_Message = 0, // used for chat messages
         N_ChatNotification = 1,
         N_FriendRequest = 2,
         N_PartyInvite = 3,
