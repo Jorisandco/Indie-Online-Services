@@ -6,7 +6,6 @@ using Indie_Online_Services_Back_End.RequestModels;
 using Indie_Online_Services_Back_End.RequestModels.FriendsController;
 using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json.Linq;
 using System.Text.Json;
 
 namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat

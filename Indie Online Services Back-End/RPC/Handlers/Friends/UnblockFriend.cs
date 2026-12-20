@@ -6,7 +6,6 @@ using Indie_Online_Services_Back_End.RequestModels;
 using Indie_Online_Services_Back_End.RequestModels.FriendsController;
 using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json.Linq;
 using System.Text.Json;
 
 namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
@@ -14,8 +13,6 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
     [RpcMethod("Friends.Unblock")]
     public class UnblockFriend(SettingsLoader settingsLoader, IndieOnlineServicesContext context) : IRPCHandler
     {
-        private const string FriendRequestNotification = "Notifications.FriendRequest";
-
         public async Task<JsonRpcResponse?> Handle(JsonRpcRequest request, CancellationToken ct = default)
         {
             if (request.Params is not { ValueKind: JsonValueKind.Object } paramsElement)
