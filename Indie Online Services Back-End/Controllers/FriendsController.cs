@@ -64,23 +64,6 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
         return Ok(new { message = "Success", data = true });
     }
 
-    [HttpDelete("delete-friend/{userid:guid}")]
-    public async Task<ActionResult<IEnumerable<object>>> DeleteFriend([FromRoute] DeleteFriendRequestModelRoute Routerequest, [FromQuery]DeleteFriendRequestModelQuery request)
-    {
-        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Routerequest.gameId, context, Routerequest.userid);
-        if (!DefaultCheck.Success) return BadRequest(new { message = DefaultCheck.Message, data = false });
-        if (request.DeletingFriend == Guid.Empty) return BadRequest(new { message = "No FriendId Given", data = false });
-        if (request.DeletingFriend == Routerequest.userid) return BadRequest(new { message = "You cannot remove yourself as a friend.", data = false });
-
-        int rowsTotal = await context.friends
-            .Where(f =>((f.RequesterId == Routerequest.userid && f.AddresseeId == request.DeletingFriend) || (f.RequesterId == request.DeletingFriend && f.AddresseeId == Routerequest.userid)))
-            .ExecuteDeleteAsync();
-
-        if (rowsTotal == 0) return NotFound(new { message = "Friendship not found.", data = false });
-
-        return Ok(new { message = "FriendDeleted", data = true });
-    }
-
     [HttpPut("accept-friend-request/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<object>>> AcceptFriendRequest([FromRoute] AcceptFriendRequestModelRoute Routerequest, [FromQuery] AcceptFriendRequestModelQuery request)
     {
