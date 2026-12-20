@@ -38,32 +38,6 @@ public class FriendsController(IndieOnlineServicesContext context, SettingsLoade
         return Ok(friends);
     }
 
-    [HttpPost("send-friend-request/{userid:guid}")]
-    public async Task<ActionResult<IEnumerable<object>>> SendFriendRequest([FromRoute] SendFriendRequestModelRoute request, SendFriendRequestRequestModelBody body)
-    {
-        if (request.userid == body.AdresseeId) return BadRequest(new {message =  "You cannot send a friend request to yourself.", data = false });
-
-        ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, request.gameId, context, request.userid);
-        if (!DefaultCheck.Success) return BadRequest(DefaultCheck.Message);
-
-        bool alreadyExists = await context.friends.AnyAsync(f =>
-        (f.RequesterId == request.userid && f.AddresseeId == body.AdresseeId) ||
-        (f.RequesterId == body.AdresseeId && f.AddresseeId == request.userid));
-
-        if (alreadyExists) return Conflict(new { message = "A friend request or friendship already exists between these users.", data = false });
-
-        //bool sent = await webclass.SendFriendRequest(request.userid, body.AdresseeId, context);
-
-        await context.friends
-            .AddAsync(new Friends() { RequesterId = request.userid,  AddresseeId = body.AdresseeId, Status = FriendshipStatus.pending });
-
-        await context.SaveChangesAsync();
-
-        _logger.LogInformation($"{request.userid} send friend request successfully");
-
-        return Ok(new { message = "Success", data = true });
-    }
-
     [HttpPut("accept-friend-request/{userid:guid}")]
     public async Task<ActionResult<IEnumerable<object>>> AcceptFriendRequest([FromRoute] AcceptFriendRequestModelRoute Routerequest, [FromQuery] AcceptFriendRequestModelQuery request)
     {
