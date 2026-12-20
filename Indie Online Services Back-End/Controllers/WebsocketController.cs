@@ -148,7 +148,7 @@ namespace Indie_Online_Services_Back_End.Controllers
 
                             if (RPCMessage is null) throw new Exception("Invalid RPC message");
 
-                            if (!methods.Methods.TryGetValue(Request.Method, out RpcHandlerDescriptor? descriptor)) throw new Exception("Invalid RPC message");
+                            if (!methods.Methods.TryGetValue(RPCMessage.Method, out RpcHandlerDescriptor? descriptor)) throw new Exception("No method found");
 
                             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
                             IRPCHandler HandleMessage = (IRPCHandler)scope.ServiceProvider.GetRequiredService(descriptor.HandlerType);
