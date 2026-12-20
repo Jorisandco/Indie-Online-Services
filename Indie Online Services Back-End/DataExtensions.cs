@@ -55,7 +55,7 @@ namespace Indie_Online_Services_Back_End
 
         public static void CreateRPCMethods(this WebApplicationBuilder builder)
         {
-            Assembly[] assemblies = new[] { Assembly.GetExecutingAssembly() };
+            Assembly[] assemblies = [Assembly.GetExecutingAssembly()];
 
             List<RpcHandlerDescriptor> descriptors = assemblies
                 .SelectMany(a => a.GetTypes())
@@ -64,9 +64,9 @@ namespace Indie_Online_Services_Back_End
                     .Select(attr => new RpcHandlerDescriptor(attr.Name, t)))
                 .ToList();
 
-            foreach (RpcHandlerDescriptor? descriptor in descriptors)
+            foreach (Type handlerType in descriptors.Select(d => d.HandlerType).Distinct())
             {
-                builder.Services.AddSingleton(descriptor.HandlerType);
+                builder.Services.AddScoped(handlerType);
             }
 
             builder.Services.AddSingleton<IEnumerable<RpcHandlerDescriptor>>(descriptors);

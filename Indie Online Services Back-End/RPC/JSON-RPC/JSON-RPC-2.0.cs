@@ -41,7 +41,7 @@ namespace Indie_Online_Services_Back_End.RequestModels
 
 	public sealed record JsonRpcError(
 		[property: JsonPropertyName("code")] int Code,
-		[property: JsonPropertyName("message")] string Message,
+		[property: JsonPropertyName("error")] string Message,
 		[property: JsonPropertyName("data")] object? Data = null
 	);
 

@@ -25,14 +25,23 @@ namespace Indie_Online_Services_Back_End.Controllers
         private readonly RpcMethods methods;
         private readonly SemaphoreSlim ConnectionHandling = new(64, 64);
         private readonly SemaphoreSlim MessageThrottle = new(126);
+        private readonly IServiceScopeFactory scopeFactory;
 
-        public WebSocketsController(ILogger<WebSocketsController> logger, SettingsLoader loader, IndieOnlineServicesContext _context, WebsocketClass _webclass, RpcMethods _methods)
+        public WebSocketsController(
+            ILogger<WebSocketsController> logger,
+            SettingsLoader loader,
+            IndieOnlineServicesContext _context,
+            WebsocketClass _webclass,
+            RpcMethods _methods,
+            IServiceScopeFactory _scopeFactory
+            )
         {
             _logger = logger;
             _settingsLoader = loader;
             context = _context;
             webclass = _webclass;
             methods = _methods;
+            scopeFactory = _scopeFactory;
         }
 
         //[HttpGet("/ws")]
@@ -139,7 +148,10 @@ namespace Indie_Online_Services_Back_End.Controllers
 
                             if (RPCMessage is null) throw new Exception("Invalid RPC message");
 
-                            IRPCHandler HandleMessage = methods.Methods[RPCMessage.Method];
+                            if (!methods.Methods.TryGetValue(Request.Method, out RpcHandlerDescriptor? descriptor)) throw new Exception("Invalid RPC message");
+
+                            await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                            IRPCHandler HandleMessage = (IRPCHandler)scope.ServiceProvider.GetRequiredService(descriptor.HandlerType);
 
                             if (HandleMessage is null) throw new Exception("Invalid RPC method");
 
