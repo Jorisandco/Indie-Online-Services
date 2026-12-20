@@ -1,13 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Indie_Online_Services_Back_End.RequestModels.FriendsController
 {
     public record AcceptFriendRequestModelRoute(
-        [FromRoute][Required] string gameId,
-        [FromRoute][Required] Guid userid
+        [Required][property: JsonPropertyName("gameid")] string GameId,
+        [Required][property: JsonPropertyName("userid")] Guid Userid,
+        [Required][property: JsonPropertyName("requesterid")] Guid RequesterId
      );
-    public record AcceptFriendRequestModelQuery(
-        [FromQuery][Required] Guid RequesterId
-    );
 }

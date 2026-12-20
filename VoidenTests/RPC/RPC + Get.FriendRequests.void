@@ -39,7 +39,7 @@ attrs:
     		"method" : "Friends.GetRequests",
     		"params": {
               "gameid": "TheGreatTestGame",
-              "userid": "{{UserId}}",
+              "userid": "{{UserId}}"
             },
     		"id" : 1
     }

@@ -10,7 +10,7 @@ using System.Text.Json;
 namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
 {
     [RpcMethod("Friends.Delete")]
-    public class DeleteFriend(SettingsLoader settingsLoader, IndieOnlineServicesContext context, ILogger<GetFriendsList> _logger) : IRPCHandler
+    public class DeleteFriend(SettingsLoader settingsLoader, IndieOnlineServicesContext context) : IRPCHandler
     {
         public async Task<JsonRpcResponse?> Handle(JsonRpcRequest request, CancellationToken ct = default)
         {
