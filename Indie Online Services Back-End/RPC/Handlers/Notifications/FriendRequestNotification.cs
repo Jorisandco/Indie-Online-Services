@@ -1,4 +1,5 @@
 ﻿using Indie_Online_Services_Back_End.RequestModels;
+using Indie_Online_Services_Back_End.RequestModels.FriendsController;
 using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
@@ -17,16 +18,16 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            ChatMessageReceivedParams? Params = paramsElement.Deserialize<ChatMessageReceivedParams>();
+            SendFriendRequestModelRoute? Params = paramsElement.Deserialize<SendFriendRequestModelRoute>();
 
             if(Params is null)
             {
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            List<WebSocketModel> recievers = webclass.GetChatRecipients(Params.SenderId, Params.Channel, null);
+            List<WebSocketModel> recievers = webclass.GetChatRecipients(Params.Userid, "notification", Params.AdresseeId);
 
-            IndieWebsocketContext ResponseObject = new() { Function = MessageFunction.C_Message, Message  = Params.Message };
+            IndieWebsocketContext ResponseObject = new() { Function = MessageFunction.N_FriendRequest, Message = "" };
             JsonRpcResponse response = new() { Id  = request.Id, Result = ResponseObject };
             string JSONrepsonse = JsonSerializer.Serialize(response);
 

@@ -33,12 +33,6 @@ namespace Indie_Online_Services_Back_End.RequestModels
             new() { Id = id, Error = error };
     }
 
-    public sealed record JsonRpcNotification(
-		[property: JsonPropertyName("jsonrpc")] string JsonRpc,
-		[property: JsonPropertyName("method")] string Method,
-		[property: JsonPropertyName("params")] object? Params
-	);
-
 	public sealed record JsonRpcError(
 		[property: JsonPropertyName("code")] int Code,
 		[property: JsonPropertyName("error")] string Message,

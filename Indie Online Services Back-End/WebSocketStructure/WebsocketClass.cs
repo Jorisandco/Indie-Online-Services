@@ -73,7 +73,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             {
                 WebSocketModel? sender = _connections.Find(c => c.UserId == senderId);
 
-                if (sender is null) return new List<WebSocketModel>();
+                if (sender is null && channel != "notification") return new List<WebSocketModel>();
 
                 return channel switch
                 {
@@ -88,6 +88,11 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
                     "directmessage" => _connections
                         .Where(c => !c.IsDisposed &&
                                     (c.UserId == sender.UserId || (receiverId.HasValue && c.UserId == receiverId.Value)))
+                        .ToList(),
+
+                    "notification" => _connections
+                        .Where(c => !c.IsDisposed &&
+                                    (receiverId.HasValue && c.UserId == receiverId.Value))
                         .ToList(),
 
                     _ => _connections

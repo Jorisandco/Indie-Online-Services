@@ -43,17 +43,17 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
             if (alreadyExists) return new JsonRpcResponse()
             { Id = request.Id, Error = new JsonRpcError(RpcErrorCodes.InvalidRequest, "A friend request or friendship already exists between these users.") };
 
-            //// call method for sending a notification
-            //if (!RPC.Methods.TryGetValue(FriendRequestNotification, out RpcHandlerDescriptor? descriptor))
-            //{
-            //    _logger.LogWarning($"{FriendRequestNotification} method doesn't exist");
-            //}
-            //else
-            //{
-            //    await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-            //    IRPCHandler handlerObject = (IRPCHandler)scope.ServiceProvider.GetRequiredService(descriptor.HandlerType);
-            //    JsonRpcResponse? response = await handlerObject.Handle(request, ct);
-            //}
+            // call method for sending a notification
+            if (!RPC.Methods.TryGetValue(FriendRequestNotification, out RpcHandlerDescriptor? descriptor))
+            {
+                _logger.LogWarning($"{FriendRequestNotification} method doesn't exist");
+            }
+            else
+            {
+                await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                IRPCHandler handlerObject = (IRPCHandler)scope.ServiceProvider.GetRequiredService(descriptor.HandlerType);
+                JsonRpcResponse? response = await handlerObject.Handle(request, ct);
+            }
 
             await context.friends
                 .AddAsync(new Friends() { RequesterId = Params.Userid, AddresseeId = Params.AdresseeId, Status = FriendshipStatus.pending });
