@@ -39,7 +39,7 @@ attrs:
     		"method" : "Users.IsLoggedIn",
     		"params": {
               "gameid": "TheGreatTestGame",
-              "displayname": "{{UserId}}",
+              "userid": "{{UserId}}"
             },
     		"id" : 1
     }
