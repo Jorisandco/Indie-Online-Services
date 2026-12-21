@@ -1,9 +1,9 @@
 #pragma once
 
-#include "JsonRpc.generated.h"
+#include "JsonRpcSuccess.generated.h"
 
 USTRUCT()
-struct FJsonRpc
+struct FJsonRpcSuccess
 {
 	GENERATED_BODY()
 

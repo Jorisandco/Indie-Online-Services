@@ -14,8 +14,10 @@ class UIndieOnlineServices_RequestClass : public UObject
     GENERATED_BODY()
 
 public:
-    void JsonRpcRequest(const FString& Method, const FString& JSONData, const FOnHttpRequestCompleted& OnComplete);
+    void JsonRpcRequest(const FString& Method, const TSharedPtr<FJsonObject>& JSONData, const FOnHttpRequestCompleted& OnComplete);
 private:
+    int RequestId = 1;
+
         void OnGetRequestComplete(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful, FOnHttpRequestCompleted OnComplete);
         const FString CreateRequest(const FString& RequestEndPoint, const FString& Method, TSharedRef<IHttpRequest, ESPMode::ThreadSafe>& HttpRequest, const FOnHttpRequestCompleted& OnComplete);
         const FString CreateRequestWithJSON(const FString& RequestEndPoint, const FString& Method, TSharedRef<IHttpRequest, ESPMode::ThreadSafe>& HttpRequest, const FOnHttpRequestCompleted& OnComplete, const FString& JSONData);
