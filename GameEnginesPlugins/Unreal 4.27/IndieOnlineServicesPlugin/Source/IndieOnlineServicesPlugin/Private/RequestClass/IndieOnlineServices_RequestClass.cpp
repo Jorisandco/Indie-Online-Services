@@ -20,7 +20,7 @@ void UIndieOnlineServices_RequestClass::JsonRpcRequest(
 	RpcRequest.Id = RequestId++;
 
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest= FHttpModule::Get().CreateRequest();
-	FString& JsonString = RpcRequest.ToJsonString();
+	FString JsonString = RpcRequest.ToJsonString();
 
 	const FString& FullUrl = *CreateRequestWithJSON(RequestEndPoint, "POST", HttpRequest, OnComplete, JsonString);
 	ExecuteRequest(HttpRequest, OnComplete, FullUrl);

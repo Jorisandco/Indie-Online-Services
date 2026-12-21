@@ -23,28 +23,35 @@ void UFriendSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UFriendSubsystem::GetFriends()
 {
 	FString UserId;
-	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
+	const UIndieOnlineServicesSettings* Settings = GetDefault<UIndieOnlineServicesSettings>();
 	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
 
-	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	if (!Settings || !Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
 	{
 		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
 		return;
 	}
 
-	FDefaultParams params;
-	params.gameid = GameID;
-	params.userid = UserId;
-	FString ParamsJson;
+	FDefaultParams Params;
+	Params.gameid = Settings->GameId;
+	Params.userid = UserId;
 
-	FJsonObjectConverter::UStructToJsonObjectString(params, ParamsJson);
-	TSharedPtr<FJsonObject> json = UCommonHandlerFunctionLibrary::ValidateJSONString(ParamsJson);
+	TSharedRef<FJsonObject> ParamsObject = MakeShared<FJsonObject>();
+	if (!FJsonObjectConverter::UStructToJsonObject(
+		FDefaultParams::StaticStruct(),
+		&Params,
+		ParamsObject,
+		/*CheckFlags=*/0,
+		/*SkipFlags=*/0))
+	{
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
 
 	FOnHttpRequestCompleted CallBack;
-
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::GetFriendsListHandler);
 
-	Helper->JsonRpcRequest(TEXT("Friends.Get"), json, CallBack);
+	Helper->JsonRpcRequest(TEXT("Friends.Get"), ParamsObject, CallBack);
 }
 
 void UFriendSubsystem::GetFriendRequests()
@@ -180,7 +187,7 @@ void UFriendSubsystem::SearchUsers(const FString& SearchString) {
 	{
 		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Deletion Request");
 		return;
-
+	}
 	if (SearchString == FString()) {
 		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Request");
 		return;
@@ -201,7 +208,7 @@ void UFriendSubsystem::SearchUsers(const FString& SearchString) {
 	Helper->JsonRpcRequest("Friends.SendRequest", json, Callback);
 }
 
-void UFriendSubsystem::BlockAction(const bool blocking, const FString& FriendId) {
+void UFriendSubsystem::BlockAction(const bool blocking, const FString & FriendId) {
 	FString UserId;
 	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
 	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
