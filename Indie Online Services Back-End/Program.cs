@@ -6,7 +6,6 @@ using Indie_Online_Services_Back_End.WebSocketStructure;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.CreateDatabase();
-
 builder.LoadGameSettings();
 builder.CreateWebSocketClass();
 builder.CreateRPCMethods();
