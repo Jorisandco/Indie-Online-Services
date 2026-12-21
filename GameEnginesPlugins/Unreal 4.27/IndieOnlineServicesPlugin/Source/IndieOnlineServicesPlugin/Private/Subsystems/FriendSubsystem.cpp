@@ -90,7 +90,7 @@ void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
 	FOnHttpRequestCompleted CallBack;
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::SendFriendRequestResponseHandler);
 
-	Helper->POSTRequest(*Endpoint, *RequestBody ,CallBack);
+	Helper->JsonRpcRequest(*Endpoint, *RequestBody ,CallBack);
 }
 
 void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& FriendId) {
