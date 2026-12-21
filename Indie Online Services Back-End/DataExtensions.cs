@@ -25,6 +25,11 @@ namespace Indie_Online_Services_Back_End
             RpcMethods rpcMethods = app.Services.GetRequiredService<RpcMethods>();
         }
 
+        public static void CreateWebSocketClassObject(this WebApplication app)
+        {
+            WebsocketClass WebClass = app.Services.GetRequiredService<WebsocketClass>();
+        }
+
         public static async void CreateSettingloaderObject(this WebApplication app)
         {
             SettingsLoader settingsLoader = app.Services.GetRequiredService<SettingsLoader>();
@@ -34,12 +39,6 @@ namespace Indie_Online_Services_Back_End
             {
                 app.Logger.LogWarning("Application started without valid game settings loaded.");
             }
-        }
-
-        public static void WarmupSingletons(this WebApplication app)
-        {
-            _ = app.Services.GetRequiredService<WebsocketClass>();
-            _ = app.Services.GetRequiredService<PartyHandler>();
         }
 
         public static void LoadGameSettings(this WebApplicationBuilder builder)
@@ -83,17 +82,18 @@ namespace Indie_Online_Services_Back_End
             });
         }
 
-        public static void CreatePartyObject(this WebApplicationBuilder builder)
-        {
-            builder.Services.AddSingleton(b =>
-            {
-                ILogger<PartyHandler> logger = b.GetRequiredService<ILogger<PartyHandler>>();
-                WebsocketClass webclass = b.GetRequiredService<WebsocketClass>();
-                IndieOnlineServicesContext dbFactory = b.GetRequiredService<IndieOnlineServicesContext>();
+        // for now keep this as a comment we will use it later 
+        //public static void CreatePartyObject(this WebApplicationBuilder builder)
+        //{
+        //    builder.Services.AddSingleton(b =>
+        //    {
+        //        ILogger<PartyHandler> logger = b.GetRequiredService<ILogger<PartyHandler>>();
+        //        WebsocketClass webclass = b.GetRequiredService<WebsocketClass>();
+        //        IndieOnlineServicesContext dbFactory = b.GetRequiredService<IndieOnlineServicesContext>();
 
-                return new PartyHandler(webclass, logger, dbFactory);
-            });
-        }
+        //        return new PartyHandler(webclass, logger, dbFactory);
+        //    });
+        //}
 
         public static void CreateDatabase(this WebApplicationBuilder builder)
         {
