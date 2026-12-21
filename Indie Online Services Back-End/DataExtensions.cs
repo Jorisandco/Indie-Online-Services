@@ -1,6 +1,7 @@
 ﻿using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
+using Indie_Online_Services_Back_End.Parties;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ namespace Indie_Online_Services_Back_End
             context.Database.Migrate();
         }
 
-        public static async void CreateSettingloaderObject(this WebApplication app)
+        public static async Task InitializeSettingLoaderAsync(this WebApplication app)
         {
             SettingsLoader settingsLoader = app.Services.GetRequiredService<SettingsLoader>();
 
@@ -27,9 +28,10 @@ namespace Indie_Online_Services_Back_End
             }
         }
 
-        public static void CreateWebSocketClassObject(this WebApplication app)
+        public static void WarmupSingletons(this WebApplication app)
         {
-            WebsocketClass webclass = app.Services.GetRequiredService<WebsocketClass>();
+            _ = app.Services.GetRequiredService<WebsocketClass>();
+            _ = app.Services.GetRequiredService<PartyHandler>();
         }
 
         public static void LoadGameSettings(this WebApplicationBuilder builder)
@@ -38,7 +40,7 @@ namespace Indie_Online_Services_Back_End
             {
                 ILogger<SettingsLoader> logger = b.GetRequiredService<ILogger<SettingsLoader>>();
                 IHostEnvironment env = b.GetRequiredService<IHostEnvironment>();
-                string fileLocation = env.ContentRootPath + "/config/Game_configuration_settings.json";
+                string fileLocation = Path.Combine(env.ContentRootPath, "config", "Game_configuration_settings.json");
 
                 return new SettingsLoader(fileLocation, logger);
             });
@@ -46,45 +48,64 @@ namespace Indie_Online_Services_Back_End
 
         public static void CreateWebSocketClass(this WebApplicationBuilder builder)
         {
-            builder.Services.AddSingleton(b => {
+            builder.Services.AddSingleton(b =>
+            {
                 ILogger<WebsocketClass> logger = b.GetRequiredService<ILogger<WebsocketClass>>();
-
                 return new WebsocketClass(logger);
+            });
+        }
+
+        public static void CreatePartyObject(this WebApplicationBuilder builder)
+        {
+            builder.Services.AddSingleton(b =>
+            {
+                ILogger<PartyHandler> logger = b.GetRequiredService<ILogger<PartyHandler>>();
+                WebsocketClass webclass = b.GetRequiredService<WebsocketClass>();
+                IndieOnlineServicesContext dbFactory = b.GetRequiredService<IndieOnlineServicesContext>();
+
+                return new PartyHandler(webclass, logger, dbFactory);
             });
         }
 
         public static void CreateDatabase(this WebApplicationBuilder builder)
         {
-            builder.Services.AddDbContextPool<IndieOnlineServicesContext>(opt =>
-            opt.UseNpgsql(DatabaseConnectionStringCreator.GetDatabaseConnetionString()).UseSeeding((context, _) =>
+            string connectionString = DatabaseConnectionStringCreator.GetDatabaseConnetionString();
+            bool isDevelopment = builder.Environment.IsDevelopment();
+
+            builder.Services.AddPooledDbContextFactory<IndieOnlineServicesContext>(opt =>
+                opt.UseNpgsql(connectionString).UseSeeding((context, _) =>
                 {
-                    if (builder.Environment.IsDevelopment())
+                    if (!isDevelopment)
                     {
-                        var db = (IndieOnlineServicesContext)context;
+                        return;
+                    }
 
-                        if (!db.users.Any())
-                        {
-                            List<Users> TestUsers = [
-                                new Users() { user_id= Guid.NewGuid(), display_name = "JorisandCo", is_online = false, password = Encryption.HandlePasswordEncryp("test") },
-                                new Users() { user_id= Guid.NewGuid(), display_name = "Morgumeow", is_online = false, password = Encryption.HandlePasswordEncryp("test12") },
-                                new Users() { user_id= Guid.NewGuid(), display_name = "Hank", is_online = false, password = Encryption.HandlePasswordEncryp("TeSt_90") }
-                             ];
+                    var db = (IndieOnlineServicesContext)context;
+                    if (!db.users.Any())
+                    {
+                        List<Users> testUsers =
+                        [
+                            new() { user_id = Guid.NewGuid(), display_name = "JorisandCo", is_online = false, password = Encryption.HandlePasswordEncryp("test") },
+                            new() { user_id = Guid.NewGuid(), display_name = "Morgumeow", is_online = false, password = Encryption.HandlePasswordEncryp("test12") },
+                            new() { user_id = Guid.NewGuid(), display_name = "Hank", is_online = false, password = Encryption.HandlePasswordEncryp("TeSt_90") }
+                        ];
 
-                            List<Friends> Testfriends = [
-                               new Friends() {RequesterId = TestUsers[1].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.pending },
-                                new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[1].user_id, Status = FriendshipStatus.accepted },
-                                new Friends() {RequesterId = TestUsers[0].user_id, AddresseeId = TestUsers[2].user_id, Status = FriendshipStatus.Blocked },
-                         ];
+                        List<Friends> testFriends =
+                        [
+                            new() { RequesterId = testUsers[1].user_id, AddresseeId = testUsers[2].user_id, Status = FriendshipStatus.pending },
+                            new() { RequesterId = testUsers[0].user_id, AddresseeId = testUsers[1].user_id, Status = FriendshipStatus.accepted },
+                            new() { RequesterId = testUsers[0].user_id, AddresseeId = testUsers[2].user_id, Status = FriendshipStatus.Blocked }
+                        ];
 
-
-                            db.users.AddRange(TestUsers);
-                            db.friends.AddRange(Testfriends);
-
-                            db.SaveChanges();
-                        }
+                        db.users.AddRange(testUsers);
+                        db.friends.AddRange(testFriends);
+                        db.SaveChanges();
                     }
                 })
             );
+
+            builder.Services.AddScoped(sp =>
+                sp.GetRequiredService<IDbContextFactory<IndieOnlineServicesContext>>().CreateDbContext());
         }
     }
 }
