@@ -4,10 +4,7 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
 {
     public class IndieWebsocketContext
     {
-        public required string currentChannel {  get; set; }
-        public string? RecieverId { get; set; }
-        public MessageType Type { get; set; } = MessageType.ChatMessage;
-        public MessageFunction Function { get; set; } = MessageFunction.None;
-        public required string MessageData { get; set; } = string.Empty;
+        public MessageFunction Function { get; set; } = MessageFunction.C_Message;
+        public required string Message { get; set; } = string.Empty;
     }
 }

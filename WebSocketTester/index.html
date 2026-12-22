@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Websockets</title>
     <style>
-        .notify{
+        .notify {
             color: red;
         }
     </style>
@@ -19,43 +19,49 @@
 <script>
     let playerId = "9d1d38c8-0a3d-4b87-862f-b36a90ab5da7"
 
-    let playerMessage = {
-        currentChannel: "all",
-        RecieverId: "",
-        messageData: "The Message"
+    let messageParams = {
+        Channel: "all",
+        SenderId: playerId,
+        Message: "Hello Team."
+    }
+
+    function getSendingData(method, id, params = {}) {
+        return {
+            jsonrpc: "2.0",
+            method: method,
+            params: params,
+            id
+        }
     }
 
     const socket = new WebSocket(`ws://localhost:5136/ws/TheGreatTestGame/${playerId}`)
     socket.addEventListener("open", (event) => {
         console.log(event);
 
-        socket.send(JSON.stringify(playerMessage))
+        socket.send(JSON.stringify(getSendingData("Chat.Send", 1, messageParams)))
     })
 
     socket.addEventListener("message", (event) => {
         const messageData = JSON.parse(event.data)
         console.log(messageData);
 
-        if (messageData.Type == 0) {
-            document.getElementById("messagecontainer").innerHTML += `<div>${messageData.MessageData}</div>`
+        switch (messageData.result.Function) {
+            case 0:
+                document.getElementById("messagecontainer").innerHTML += `<div>${messageData.result.Message}</div>`
+                break;
+            case 1:
+                console.log(`ChatNotify ${messageData.result.Message}`);
+                document.getElementById("messagecontainer").innerHTML += `<div class="notify">${messageData.result.Message}</div>`
+            case 2:
+                console.log(`FriendRequest ${messageData.result.Message}`);
+                break;
+            case 3:
+                console.log(`N_PartyInvite ${messageData.result.Message}`);
+                break;
+            default:
+                console.error("no correct type");
+                break;
         }
-        else if (messageData.Type == 1)
-            switch (messageData.Function){
-                case 1: 
-                    console.log(`ChatNotify ${messageData.MessageData}`);
-                    document.getElementById("messagecontainer").innerHTML += `<div class="notify">${messageData.MessageData}</div>`
-
-                    break;
-                case 2:
-                    console.log(`FriendRequest ${messageData.MessageData}`);
-                    break;
-                case 3:
-                    console.log(`N_PartyInvite ${messageData.MessageData}`);
-                    break;
-                default:
-                    console.error("no correct type");
-                    break;
-            }
     })
 
 </script>

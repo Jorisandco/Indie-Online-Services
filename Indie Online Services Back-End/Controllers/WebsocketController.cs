@@ -7,6 +7,11 @@ using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Indie_Online_Services_Back_End.RPC;
+using Indie_Online_Services_Back_End.RequestModels;
+using System.Text.Json;
+using Indie_Online_Services_Back_End.RPC.Delegates;
+using Indie_Online_Services_Back_End.RPC.Interfaces;
 
 namespace Indie_Online_Services_Back_End.Controllers
 {
@@ -17,17 +22,30 @@ namespace Indie_Online_Services_Back_End.Controllers
         private readonly SettingsLoader _settingsLoader;
         private readonly IndieOnlineServicesContext context;
         private readonly WebsocketClass webclass;
+        private readonly RpcMethods methods;
+        private readonly SemaphoreSlim ConnectionHandling = new(64, 64);
+        private readonly SemaphoreSlim MessageThrottle = new(126);
+        private readonly IServiceScopeFactory scopeFactory;
 
-        public WebSocketsController(ILogger<WebSocketsController> logger, SettingsLoader loader, IndieOnlineServicesContext _context, WebsocketClass _webclass)
+        public WebSocketsController(
+            ILogger<WebSocketsController> logger,
+            SettingsLoader loader,
+            IndieOnlineServicesContext _context,
+            WebsocketClass _webclass,
+            RpcMethods _methods,
+            IServiceScopeFactory _scopeFactory
+            )
         {
             _logger = logger;
             _settingsLoader = loader;
             context = _context;
             webclass = _webclass;
+            methods = _methods;
+            scopeFactory = _scopeFactory;
         }
 
         //[HttpGet("/ws")]
-        [HttpGet("/ws/{gameid}/{userId:guid}")]
+        [HttpGet("/ws/{gameid}/{userId:guid}")] // create differnt path when Websocket Registration is done
         public async Task Get([FromRoute] string gameid, Guid userId)
         //public async Task Get()
         {
@@ -55,21 +73,30 @@ namespace Indie_Online_Services_Back_End.Controllers
                 return;
             }
 
-            int bufferSize = Math.Max(1024, settings.Networking.MaxWebSocketMessageBytes);
-            byte[] buffer = new byte[bufferSize];
+            WebSocket webSocket;
+            int bufferSize;
+            byte[] buffer;
 
-            WebSocket webSocket = await HttpContext.WebSockets.AcceptWebSocketAsync();
-            PresenceTransition joinTransition = webclass.addConnection(
-                Guid.Empty, Guid.Empty, webSocket, userId, displayName, "all", buffer);
-
-            if (joinTransition == PresenceTransition.WentOnline)
+            await ConnectionHandling.WaitAsync();
+            try
             {
-                await context.users
-                    .Where(u => u.user_id == userId)
-                    .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, true));
+                bufferSize = Math.Max(1024, settings.Networking.MaxWebSocketMessageBytes);
+                buffer = new byte[bufferSize];
 
-                await webclass.NotifyFriends(context, userId, MessageFunction.N_Online);
+                webSocket = await HttpContext.WebSockets.AcceptWebSocketAsync();
+                PresenceTransition joinTransition = webclass.addConnection(
+                    Guid.Empty, Guid.Empty, webSocket, userId, displayName, "all", buffer);
             }
+            catch (Exception)
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+            finally
+            {
+                ConnectionHandling.Release();
+            }
+
 
             try
             {
@@ -114,19 +141,34 @@ namespace Indie_Online_Services_Back_End.Controllers
                             fullText = Encoding.UTF8.GetString(ms.ToArray());
                         }
 
+                        await MessageThrottle.WaitAsync();
                         try
                         {
-                            IndieWebsocketContext chatMessage = webclass.GetTextMessageTranslation(fullText, settings, userId);
-                            _logger.LogInformation("Received from {GameId}: {Message}", gameid, chatMessage.MessageData);
+                            JsonRpcRequest? RPCMessage = JsonSerializer.Deserialize<JsonRpcRequest>(fullText);
 
-                            webclass.SetChannel(userId, chatMessage.currentChannel);
-                            webclass.SetRecieverId(userId, chatMessage.RecieverId);
+                            if (RPCMessage is null) throw new Exception("Invalid RPC message");
 
-                            await webclass.HandleMessage(chatMessage, settings, userId);
+                            if (!methods.Methods.TryGetValue(RPCMessage.Method, out RpcHandlerDescriptor? descriptor)) throw new Exception("No method found");
+
+                            await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                            IRPCHandler HandleMessage = (IRPCHandler)scope.ServiceProvider.GetRequiredService(descriptor.HandlerType);
+
+                            if (HandleMessage is null) throw new Exception("Invalid RPC method");
+
+                            RPCDelegate Handle = HandleMessage.Handle;
+                            await Handle(RPCMessage, ct);
+                        }
+                        catch (JsonException)
+                        {
+                            //await SendRpcErrorAsync(webSocket, id: null, code: -32700, message: "Parse error", cancellationToken);
                         }
                         catch (Exception ex)
                         {
                             _logger.LogWarning(ex, "Error processing WebSocket message for user {UserId}.", userId);
+                        }
+                        finally
+                        {
+                            MessageThrottle.Release();
                         }
                     }
 
@@ -148,19 +190,11 @@ namespace Indie_Online_Services_Back_End.Controllers
             }
             finally
             {
-                PresenceTransition leaveTransition = webclass.removeConnection(webSocket);
-
-                if (leaveTransition == PresenceTransition.WentOffline)
-                {
-                    await context.users
-                        .Where(u => u.user_id == userId)
-                        .ExecuteUpdateAsync(u => u.SetProperty(uu => uu.is_online, false));
-
-                    await webclass.NotifyFriends(context, userId, MessageFunction.N_Offline);
-                }
+                PresenceTransition leaveTransition = webclass.RemoveConnection(webSocket);
 
                 webSocket.Dispose();
             }
         }
     }
 }
+    

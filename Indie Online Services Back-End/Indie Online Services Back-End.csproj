@@ -34,4 +34,8 @@
     <Folder Include="Database\Migrations\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="RPC\JSON-RPC\JSON-RPC-2.0.cs" />
+  </ItemGroup>
+
 </Project>

@@ -8,13 +8,8 @@
 #include "HandlerClasses/FriendsSubSystemHandlers.h"
 #include "FriendSubsystem.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestsReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnUserListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendsListReceived, bool, bSuccess, const TArray<FUserInfoStruct>&, UserInfo);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestSent, bool, bSuccess, const FString&, message);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendRequestResponded, bool, bSuccess, const FString&, message);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendDeletedResponded, bool, bSuccess, const FString&, message);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFriendBlockActionResponse, bool, bSuccess, const FString&, message);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnRecieveGenericResponse, bool, bSuccess, const FString&, message);
 
 UCLASS(Blueprintable)
 class UFriendSubsystem : public UGameInstanceSubsystem {
@@ -40,19 +35,19 @@ public:
 	
 	// Blueprints bind to this event pin to receive FUserInfoStruct asynchronously
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
-	FOnFriendsListReceived OnFriendsListReceived;
+	FOnUserListReceived OnFriendsListReceived;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
 	FOnUserListReceived OnUserListReceived;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
-	FOnFriendRequestsReceived OnFriendRequestsReceived;
+	FOnUserListReceived OnFriendRequestsReceived;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends") 
-	FOnFriendRequestSent OnFriendsRequestSent;
+	FOnRecieveGenericResponse OnFriendsRequestSent;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
-	FOnFriendRequestResponded OnFriendRequestResponded;
+	FOnRecieveGenericResponse OnFriendRequestResponded;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
-	FOnFriendDeletedResponded OnFriendDeletedResponded;
+	FOnRecieveGenericResponse OnFriendDeletedResponded;
 	UPROPERTY(BlueprintAssignable, Category = "IndieOnlineServices|Friends")
-	FOnFriendBlockActionResponse OnFriendBlockActionResponse;
+	FOnRecieveGenericResponse OnFriendBlockActionResponse;
 private:
 	UPROPERTY()
 	UFriendsSubSystemHandlers* SubSystemHandlers = nullptr;

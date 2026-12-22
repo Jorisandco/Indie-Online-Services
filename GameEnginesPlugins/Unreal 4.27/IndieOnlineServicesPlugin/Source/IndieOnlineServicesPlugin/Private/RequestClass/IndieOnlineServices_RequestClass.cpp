@@ -1,40 +1,22 @@
 #include "RequestClass/IndieOnlineServices_RequestClass.h"
+#include "RequestClass/IndieOnlineServices_JsonRpc.h"
 #include "Http.h"
+#include "Structures/JsonRpc/JsonRpc.h"
 #include "IndieOnlineServicesSettings.h"
 
-// Get Request
-void UIndieOnlineServices_RequestClass::GETRequest(const FString& RequestEndPoint, const FOnHttpRequestCompleted& OnComplete)
-{
-	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest = FHttpModule::Get().CreateRequest();
-
-	const FString& FullUrl = CreateRequest(RequestEndPoint, "GET", HttpRequest, OnComplete);
-	ExecuteRequest(HttpRequest, OnComplete, FullUrl);
-}
-
-void UIndieOnlineServices_RequestClass::PUTRequest(const FString& RequestEndPoint, const FOnHttpRequestCompleted& OnComplete)
-{
-	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest = FHttpModule::Get().CreateRequest();
-
-	const FString& FullUrl = CreateRequest(RequestEndPoint, "PUT", HttpRequest, OnComplete);
-	ExecuteRequest(HttpRequest, OnComplete, FullUrl);
-}
-
-void UIndieOnlineServices_RequestClass::DELETERequest(const FString& RequestEndPoint, const FOnHttpRequestCompleted& OnComplete)
-{
-	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest = FHttpModule::Get().CreateRequest();
-
-	const FString& FullUrl = CreateRequest(RequestEndPoint, "DELETE", HttpRequest, OnComplete);
-	ExecuteRequest(HttpRequest, OnComplete, FullUrl);
-}
-
-void UIndieOnlineServices_RequestClass::POSTRequest(
-	const FString& RequestEndPoint,
-	const FString& JSONData,
+void UIndieOnlineServices_RequestClass::JsonRpcRequest(
+	const FString& Method,
+	const TSharedPtr<FJsonObject>& JSONData,
 	const FOnHttpRequestCompleted& OnComplete
 ) {
+	FJsonRpc RpcRequest;
+	UIndieOnlineServices_JsonRpc::CreateRequestObject(RpcRequest, JSONData, Method);
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest= FHttpModule::Get().CreateRequest();
+	FString JsonString = RpcRequest.ToJsonString();
 
-	const FString& FullUrl = *CreateRequestWithJSON(RequestEndPoint, "POST", HttpRequest, OnComplete, JSONData);
+	UE_LOG(LogTemp, Warning, TEXT("Response: %s"), *JsonString);
+
+	const FString& FullUrl = *CreateRequestWithJSON("rpc", "POST", HttpRequest, OnComplete, JsonString);
 	ExecuteRequest(HttpRequest, OnComplete, FullUrl);
 }
 
@@ -72,7 +54,7 @@ const FString UIndieOnlineServices_RequestClass::CreateRequest(
 
 	if (!Settings || Settings->BackendBaseUrl.IsEmpty())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("POSTRequest failed: BackendBaseUrl is not configured."));
+		UE_LOG(LogTemp, Warning, TEXT("Request failed: BackendBaseUrl is not configured."));
 		OnComplete.ExecuteIfBound(false, TEXT("BackendBaseUrl is not configured."));
 		return FString();
 	}
@@ -117,7 +99,7 @@ void UIndieOnlineServices_RequestClass::ExecuteRequest(
 		{
 			if (!WeakThis.IsValid())
 			{
-				UE_LOG(LogTemp, Verbose, TEXT("POSTRequest completed after RequestClass was destroyed."));
+				UE_LOG(LogTemp, Verbose, TEXT("JsonRpcRequest completed after RequestClass was destroyed."));
 				return;
 			}
 

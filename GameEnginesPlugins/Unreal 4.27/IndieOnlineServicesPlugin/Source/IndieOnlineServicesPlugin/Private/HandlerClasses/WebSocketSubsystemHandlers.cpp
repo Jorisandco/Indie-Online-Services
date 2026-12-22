@@ -3,6 +3,8 @@
 #include "Structures/WebSocketStructure.h"
 #include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
 #include "IndieOnlineServicesSettings.h"
+#include "Structures/JsonRpc/Params/WebSocketParams.h"
+#include "FunctionLibrary/JsonParserFunctions.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -73,26 +75,27 @@ void UWebSocketSubSystemHandlers::BroadCastMessage(const FString& MessageString)
 		return;
 	}
 
-	const TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(*MessageString);
+	FString Params = UJsonParserFunctions::ValidateJsonRpc(*MessageString);
+	if (Params == FString()) {
+		UE_LOG(LogTemp, Warning, TEXT("Failed to validate Websocket JsonRpc"));
+		return;
+	}
+
+	const TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(*Params);
 	if (!MessageValues.IsValid())
 	{
 		return;
 	}
 
 	FWebSocketStructure Message;
-	MessageValues->TryGetStringField(TEXT("currentChannel"), Message.currentChannel);
 	MessageValues->TryGetStringField(TEXT("MessageData"), Message.MessageData);
 
 	int32 RawType = 0;
-	if (MessageValues->TryGetNumberField(TEXT("Type"), RawType))
-	{
-		Message.Type = static_cast<EWebSocketType>(RawType);
-	}
 
 	int32 RawFunction = 0;
 	if (MessageValues->TryGetNumberField(TEXT("Function"), RawFunction))
 	{
-		Message.Function = static_cast<EWebSocketFunction>(RawFunction);
+		Message.Method = static_cast<EWebSocketFunction>(RawFunction);
 	}
 
 	OwnerSubsystem->OnMessage.Broadcast(Message);

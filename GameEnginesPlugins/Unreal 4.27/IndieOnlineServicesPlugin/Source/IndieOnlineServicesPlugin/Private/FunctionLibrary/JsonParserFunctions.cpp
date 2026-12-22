@@ -1,6 +1,12 @@
 #include "FunctionLibrary/JsonParserFunctions.h"
 #include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
 #include "RequestClass/IndieOnlineServices_RequestClass.h"
+#include "Structures/JsonRpc/JsonRpcSuccess.h"
+#include "Serialization/JsonWriter.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonReader.h"
+#include "Structures/JsonRpc/JsonRpcError.h"
+#include "JsonObjectConverter.h"
 #include "Subsystems/IndieOnlineCoreSubsystem.h"
 
 FUserInfoStruct UJsonParserFunctions::ParseJSONStringToUserInfo(const FString& dataString) {
@@ -18,6 +24,87 @@ FUserInfoStruct UJsonParserFunctions::ParseJSONObjectToUserInfo(const TSharedPtr
 	DataObject->TryGetBoolField(TEXT("isOnline"), infoStruct.IsOnline);
 
 	return infoStruct;
+}
+
+FString UJsonParserFunctions::SerializeJsonValue(const TSharedPtr<FJsonValue>& Value)
+{
+	FString OutputString;
+	if (!Value.IsValid())
+	{
+		return OutputString;
+	}
+
+	switch (Value->Type)
+	{
+	case EJson::Array:
+	{
+		const TArray<TSharedPtr<FJsonValue>>& Arr = Value->AsArray();
+		TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutputString);
+		FJsonSerializer::Serialize(Arr, Writer);
+		Writer->Close();
+		return OutputString;
+	}
+	case EJson::Object:
+	{
+		const TSharedPtr<FJsonObject>& Obj = Value->AsObject();
+		return Obj.IsValid() ? TurnJsonObjectToString(Obj) : FString();
+	}
+	case EJson::String:
+		return Value->AsString();
+	case EJson::Boolean:
+		return Value->AsBool() ? TEXT("true") : TEXT("false");
+	case EJson::Number:
+		return FString::SanitizeFloat(Value->AsNumber());
+	case EJson::Null:
+	case EJson::None:
+	default:
+		return FString();
+	}
+}
+
+FString UJsonParserFunctions::ValidateJsonRpc(const FString& ResponseBody) {
+	TSharedPtr<FJsonObject> JsonRpc = UCommonHandlerFunctionLibrary::ValidateJSONString(ResponseBody);
+	const TSharedPtr<FJsonObject>* ResultObject = nullptr;
+
+	if (!JsonRpc.IsValid())
+	{
+		return FString();
+	}
+
+	TSharedPtr<FJsonValue> ResultValue = JsonRpc->TryGetField(TEXT("result"));
+	if (ResultValue.IsValid() && ResultValue->Type != EJson::Null && ResultValue->Type != EJson::None)
+	{
+		FString OutputString = SerializeJsonValue(ResultValue);
+		UE_LOG(LogTemp, Display, TEXT("conversion: %s"), *OutputString);
+		return OutputString;
+	}
+
+	const TSharedPtr<FJsonObject>* ErrorObject = nullptr;
+	if (JsonRpc->TryGetObjectField(TEXT("error"), ResultObject) && ResultObject && ResultObject->IsValid())
+	{
+		FJsonRpcError Payload;
+		if (FJsonObjectConverter::JsonObjectToUStruct(ResultObject->ToSharedRef(), &Payload, 0, 0))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Something Went Wrong During Request"));
+		}
+	}
+
+	return FString();
+}
+
+FString UJsonParserFunctions::TurnJsonObjectToString(const TSharedPtr<FJsonObject>& object)
+{
+	FString OutputString;
+	if (!object.IsValid())
+	{
+		return OutputString;
+	}
+
+	TSharedRef<TJsonWriter<>> writer = TJsonWriterFactory<>::Create(&OutputString);
+	FJsonSerializer::Serialize(object.ToSharedRef(), writer);
+	writer->Close();
+
+	return OutputString;
 }
 
 TArray<FUserInfoStruct> UJsonParserFunctions::ParseToUserDataArrayHandler(const FString& ResponseBody)

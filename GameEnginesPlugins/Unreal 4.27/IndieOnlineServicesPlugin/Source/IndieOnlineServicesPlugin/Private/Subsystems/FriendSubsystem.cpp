@@ -3,8 +3,14 @@
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "JsonObjectConverter.h"
 #include "IndieOnlineServicesSettings.h"
 #include "GenericPlatform/GenericPlatformHttp.h"
+#include "Structures/JsonRpc/Params/DefaultParams.h"
+#include "Structures/JsonRpc/Params/SendFriendRequestParams.h"
+#include "Structures/JsonRpc/Params/AcceptFriendRequestParams.h"
+#include "Structures/JsonRpc/Params/FriendActionParams.h"
+#include "Structures/JsonRpc/Params/SearchUsersParams.h"
 #include "Structures/UserInfoStruct.h"
 
 void UFriendSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -19,21 +25,35 @@ void UFriendSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UFriendSubsystem::GetFriends()
 {
 	FString UserId;
-	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
+	const UIndieOnlineServicesSettings* Settings = GetDefault<UIndieOnlineServicesSettings>();
 	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
 
-	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	if (!Settings || !Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	{
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
+	FDefaultParams Params;
+	Params.gameid = Settings->GameId;
+	Params.userid = UserId;
+
+	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
+	if (!FJsonObjectConverter::UStructToJsonObject(
+		FDefaultParams::StaticStruct(),
+		&Params,
+		Json,
+		/*CheckFlags=*/0,
+		/*SkipFlags=*/0))
 	{
 		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
 		return;
 	}
 
 	FOnHttpRequestCompleted CallBack;
-	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-list/%s"), *GameID  ,*UserId);
-
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::GetFriendsListHandler);
 
-	Helper->GETRequest(*Endpoint, CallBack);
+	Helper->JsonRpcRequest(TEXT("Friends.Get"), Json, CallBack);
 }
 
 void UFriendSubsystem::GetFriendRequests()
@@ -48,12 +68,27 @@ void UFriendSubsystem::GetFriendRequests()
 		return;
 	}
 
-	FOnHttpRequestCompleted CallBack;
-	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/get-friends-requests/%s"), *GameID  ,*UserId);
+	FDefaultParams Params;
+	Params.gameid = GameID;
+	Params.userid = UserId;
+	FString ParamsJson;
 
+	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
+	if (!FJsonObjectConverter::UStructToJsonObject(
+		FDefaultParams::StaticStruct(),
+		&Params,
+		Json,
+		/*CheckFlags=*/0,
+		/*SkipFlags=*/0))
+	{
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
+
+	FOnHttpRequestCompleted CallBack;
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::GetFriendRequestsHandler);
 
-	Helper->GETRequest(*Endpoint, CallBack);
+	Helper->JsonRpcRequest("Friends.GetRequests", Json, CallBack);
 }
 
 void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
@@ -64,33 +99,38 @@ void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
 	}
 
 	FString UserId;
+
 	const UIndieOnlineServicesSettings* Settings = GetDefault<UIndieOnlineServicesSettings>();
 	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
-
+	FString GameID = Settings->GameId;
 	if (!Helper || !SubSystemHandlers || !UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
 	{
 		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
 		return;
 	}
 
-	TSharedPtr<FJsonObject> PayloadObject = MakeShared<FJsonObject>();
-	PayloadObject->SetStringField(TEXT("AdresseeId"), newFriendId); // Verify exact field name with API contract
+	FSendFriendRequestParams Params;
+	Params.gameid = GameID;
+	Params.userid = UserId;
+	Params.adresseeid = newFriendId;
+	FString ParamsJson;
 
-	FString RequestBody;
-	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&RequestBody);
-	FJsonSerializer::Serialize(PayloadObject.ToSharedRef(), *Writer);
-
-	const FString EncodedGameId = FGenericPlatformHttp::UrlEncode(Settings->GameId);
-	const FString EncodedUserId = FGenericPlatformHttp::UrlEncode(*UserId);
-	const FString Endpoint = FString::Printf(
-		TEXT("/api/Friends/%s/send-friend-request/%s"),
-		*EncodedGameId,
-		*EncodedUserId);
+	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
+	if (!FJsonObjectConverter::UStructToJsonObject(
+		FDefaultParams::StaticStruct(),
+		&Params,
+		Json,
+		/*CheckFlags=*/0,
+		/*SkipFlags=*/0))
+	{
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+		return;
+	}
 
 	FOnHttpRequestCompleted CallBack;
 	CallBack.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::SendFriendRequestResponseHandler);
 
-	Helper->POSTRequest(*Endpoint, *RequestBody ,CallBack);
+	Helper->JsonRpcRequest("Friends.SendRequest", Json, CallBack);
 }
 
 void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& FriendId) {
@@ -114,17 +154,38 @@ void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& Fri
 
 	if (accept)
 	{
-		const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/accept-friend-request/%s"), *GameID, *UserId);
-		const FString EndpointWithQuery = FString::Printf(TEXT("%s?RequesterId=%s"), *Endpoint, *FriendId);
+		FAcceptFriendRequestParams Params;
 
-		Helper->PUTRequest(*EndpointWithQuery, Callback);
+		Params.gameid = GameID;
+		Params.requesterid = FriendId;
+		Params.userid = UserId;
+
+		TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
+		if (!FJsonObjectConverter::UStructToJsonObject(
+			FDefaultParams::StaticStruct(),
+			&Params,
+			Json,
+			/*CheckFlags=*/0,
+			/*SkipFlags=*/0))
+		{
+			OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
+			return;
+		}
+
+		Helper->JsonRpcRequest("Friends.AcceptRequest", Json, Callback);
 		return;
 	}
 
-	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/delete-friend/%s"), *GameID, *UserId);
-	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DeletingFriend=%s"), *Endpoint, *FriendId);
+	FFriendActionParams Params;
 
-	Helper->DELETERequest(*EndpointWithQuery, Callback);
+	Params.gameid = GameID;
+	Params.userid = UserId;
+	Params.OtherUser = FriendId;
+	FString JsonString = Params.ToJsonString();
+
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(JsonString);
+
+	Helper->JsonRpcRequest("Friends.Delete", Json, Callback);
 }
 
 void UFriendSubsystem::DeleteFriend(const FString& FriendId) {
@@ -143,16 +204,23 @@ void UFriendSubsystem::DeleteFriend(const FString& FriendId) {
 		return;
 	}
 
+	FFriendActionParams Params;
+
+	Params.gameid = GameID;
+	Params.userid = UserId;
+	Params.OtherUser = FriendId;
+	FString JsonString = Params.ToJsonString();
+
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(JsonString);
+			
 	FOnHttpRequestCompleted Callback;
 	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::DeleteFriendResponseHandler);
 
-	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/delete-friend/%s"), *GameID, *UserId);
-	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DeletingFriend=%s"), *Endpoint, *FriendId);
-
-	Helper->DELETERequest(*EndpointWithQuery, Callback);
+	Helper->JsonRpcRequest("Friends.Delete", Json, Callback);
 }
 
 void UFriendSubsystem::SearchUsers(const FString& SearchString) {
+	FString UserId;
 	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
 	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
 
@@ -162,21 +230,41 @@ void UFriendSubsystem::SearchUsers(const FString& SearchString) {
 		return;
 	}
 
+	if (!UCommonHandlerFunctionLibrary::TryGetActiveUserId(UserId, this))
+	{
+		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Deletion Request");
+		return;
+	}
 	if (SearchString == FString()) {
 		OnFriendDeletedResponded.Broadcast(false, "Couldn't send Request");
+		return;
+	}
+
+	FSearchUsersParams Params;
+	Params.gameid = GameID;
+	Params.userid = UserId;
+	Params.searchusersparams = *SearchString;
+	FString ParamsJson;
+
+	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
+	if (!FJsonObjectConverter::UStructToJsonObject(
+		FDefaultParams::StaticStruct(),
+		&Params,
+		Json,
+		/*CheckFlags=*/0,
+		/*SkipFlags=*/0))
+	{
+		OnFriendsListReceived.Broadcast(false, TArray<FUserInfoStruct>());
 		return;
 	}
 
 	FOnHttpRequestCompleted Callback;
 	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::SearchUsersResponseHandler);
 
-	const FString Endpoint = FString::Printf(TEXT("/api/User/%s/get-users-by-name"), *GameID);
-	const FString EndpointWithQuery = FString::Printf(TEXT("%s?DisplayName=%s"), *Endpoint, *SearchString);
-
-	Helper->GETRequest(*EndpointWithQuery, Callback);
+	Helper->JsonRpcRequest("Friends.SendRequest", Json, Callback);
 }
 
-void UFriendSubsystem::BlockAction(const bool blocking, const FString& FriendId) {
+void UFriendSubsystem::BlockAction(const bool blocking, const FString & FriendId) {
 	FString UserId;
 	const FString GameID = *GetDefault<UIndieOnlineServicesSettings>()->GameId;
 	UIndieOnlineServices_RequestClass* Helper = UCommonHandlerFunctionLibrary::GetRequestHelper(this);
@@ -195,17 +283,20 @@ void UFriendSubsystem::BlockAction(const bool blocking, const FString& FriendId)
 	FOnHttpRequestCompleted Callback;
 	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::BlockFriendResponseHandler);
 
+	FFriendActionParams Params;
+
+	Params.gameid = GameID;
+	Params.userid = UserId;
+	Params.OtherUser = FriendId;
+	FString JsonString = Params.ToJsonString();
+
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(JsonString);
+
 	if (blocking)
 	{
-		const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/block-friend/%s"), *GameID, *UserId);
-		const FString EndpointWithQuery = FString::Printf(TEXT("%s?Friend=%s"), *Endpoint, *FriendId);
-
-		Helper->PUTRequest(*EndpointWithQuery, Callback);
+		Helper->JsonRpcRequest("Friends.Block", Json, Callback);
 		return;
 	}
 
-	const FString Endpoint = FString::Printf(TEXT("/api/Friends/%s/unblock-friend/%s"), *GameID, *UserId);
-	const FString EndpointWithQuery = FString::Printf(TEXT("%s?Friend=%s"), *Endpoint, *FriendId);
-
-	Helper->DELETERequest(*EndpointWithQuery, Callback);
+	Helper->JsonRpcRequest("Friends.Unblock", Json, Callback);
 }

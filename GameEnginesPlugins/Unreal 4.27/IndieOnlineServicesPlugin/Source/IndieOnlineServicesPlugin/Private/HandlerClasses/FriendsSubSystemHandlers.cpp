@@ -2,9 +2,6 @@
 #include "FunctionLibrary/JsonParserFunctions.h"
 #include "Subsystems/FriendSubsystem.h"
 #include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
-#include "Serialization/JsonReader.h"
-
-#include "Serialization/JsonSerializer.h"
 
 void UFriendsSubSystemHandlers::Init(UFriendSubsystem* InOwnerSubsystem)
 {
@@ -24,6 +21,7 @@ void UFriendsSubSystemHandlers::GetFriendRequestsHandler(bool bSuccess, const FS
 
 void UFriendsSubSystemHandlers::GetFriendsListHandler(bool bSuccess, const FString& ResponseBody)
 {
+	UE_LOG(LogTemp, Warning, TEXT("Response: %s"), *ResponseBody);
 	ValidateUserArrayDataResponse(bSuccess, ResponseBody, [this](bool bOk, const TArray<FUserInfoStruct>& Message)
 		{
 			if (IsValid(OwnerSubsystem))
@@ -103,7 +101,18 @@ void UFriendsSubSystemHandlers::ValidateDefaultResponse(bool bSuccess,const FStr
 		return;
 	}
 
-	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*ResponseBody);
+	FString Params = UJsonParserFunctions::ValidateJsonRpc(*ResponseBody);
+	if (Params == FString()) {
+		UE_LOG(LogTemp, Warning, TEXT("Failed to validate JsonRpc"));
+		if (BroadcastResult)
+		{
+			BroadcastResult(false, "Failed to Parse Response");
+		}
+		return;
+	}
+
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*Params);
+
 	if (Json.IsValid())
 	{
 		FAPIDefaultResponseStructure Response = UJsonParserFunctions::ParseToDefaultResponse(Json);
@@ -147,7 +156,17 @@ void UFriendsSubSystemHandlers::ValidateUserArrayDataResponse(bool bSuccess, con
 		return;
 	}
 
-	UserDataArray = UJsonParserFunctions::ParseToUserDataArrayHandler(ResponseBody);
+	FString Params = UJsonParserFunctions::ValidateJsonRpc(*ResponseBody);
+	if (Params == FString()) {
+		UE_LOG(LogTemp, Warning, TEXT("Failed to validate JsonRpc"));
+		if (BroadcastResult)
+		{
+			BroadcastResult(false, UserDataArray);
+		}
+		return;
+	}
+
+	UserDataArray = UJsonParserFunctions::ParseToUserDataArrayHandler(*Params);
 
 	if (UserDataArray.Num() == 0)
 	{

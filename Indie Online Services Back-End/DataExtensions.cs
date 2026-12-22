@@ -1,7 +1,10 @@
 ﻿using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Database;
 using Indie_Online_Services_Back_End.Models;
-using Indie_Online_Services_Back_End.Parties;
+using Indie_Online_Services_Back_End.RequestModels;
+using Indie_Online_Services_Back_End.RPC;
+using System.Reflection;
+using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +20,17 @@ namespace Indie_Online_Services_Back_End
             context.Database.Migrate();
         }
 
-        public static async Task InitializeSettingLoaderAsync(this WebApplication app)
+        public static void CreateRPCMethodObject(this WebApplication app)
+        {
+            RpcMethods rpcMethods = app.Services.GetRequiredService<RpcMethods>();
+        }
+
+        public static void CreateWebSocketClassObject(this WebApplication app)
+        {
+            WebsocketClass WebClass = app.Services.GetRequiredService<WebsocketClass>();
+        }
+
+        public static async void CreateSettingloaderObject(this WebApplication app)
         {
             SettingsLoader settingsLoader = app.Services.GetRequiredService<SettingsLoader>();
 
@@ -26,12 +39,6 @@ namespace Indie_Online_Services_Back_End
             {
                 app.Logger.LogWarning("Application started without valid game settings loaded.");
             }
-        }
-
-        public static void WarmupSingletons(this WebApplication app)
-        {
-            _ = app.Services.GetRequiredService<WebsocketClass>();
-            _ = app.Services.GetRequiredService<PartyHandler>();
         }
 
         public static void LoadGameSettings(this WebApplicationBuilder builder)
@@ -46,6 +53,26 @@ namespace Indie_Online_Services_Back_End
             });
         }
 
+        public static void CreateRPCMethods(this WebApplicationBuilder builder)
+        {
+            Assembly[] assemblies = [Assembly.GetExecutingAssembly()];
+
+            List<RpcHandlerDescriptor> descriptors = assemblies
+                .SelectMany(a => a.GetTypes())
+                .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IRPCHandler)))
+                .SelectMany(t => t.GetCustomAttributes<RpcMethodAttribute>(inherit: false)
+                    .Select(attr => new RpcHandlerDescriptor(attr.Name, t)))
+                .ToList();
+
+            foreach (Type handlerType in descriptors.Select(d => d.HandlerType).Distinct())
+            {
+                builder.Services.AddScoped(handlerType);
+            }
+
+            builder.Services.AddSingleton<IEnumerable<RpcHandlerDescriptor>>(descriptors);
+            builder.Services.AddSingleton<RpcMethods>();
+        }
+
         public static void CreateWebSocketClass(this WebApplicationBuilder builder)
         {
             builder.Services.AddSingleton(b =>
@@ -55,17 +82,18 @@ namespace Indie_Online_Services_Back_End
             });
         }
 
-        public static void CreatePartyObject(this WebApplicationBuilder builder)
-        {
-            builder.Services.AddSingleton(b =>
-            {
-                ILogger<PartyHandler> logger = b.GetRequiredService<ILogger<PartyHandler>>();
-                WebsocketClass webclass = b.GetRequiredService<WebsocketClass>();
-                IndieOnlineServicesContext dbFactory = b.GetRequiredService<IndieOnlineServicesContext>();
+        // for now keep this as a comment we will use it later 
+        //public static void CreatePartyObject(this WebApplicationBuilder builder)
+        //{
+        //    builder.Services.AddSingleton(b =>
+        //    {
+        //        ILogger<PartyHandler> logger = b.GetRequiredService<ILogger<PartyHandler>>();
+        //        WebsocketClass webclass = b.GetRequiredService<WebsocketClass>();
+        //        IndieOnlineServicesContext dbFactory = b.GetRequiredService<IndieOnlineServicesContext>();
 
-                return new PartyHandler(webclass, logger, dbFactory);
-            });
-        }
+        //        return new PartyHandler(webclass, logger, dbFactory);
+        //    });
+        //}
 
         public static void CreateDatabase(this WebApplicationBuilder builder)
         {

@@ -1,8 +1,9 @@
 #include "Subsystems/WebSocketSubsystem.h"
 #include "Subsystems/IndieOnlineCoreSubsystem.h"
 #include "Structures/WebSocketStructure.h"
+#include "Structures/JsonRpc/Params/WebSocketParams.h"
 #include "WebSocketsModule.h"
-#include "IndieOnlineServicesSettings.h"
+#include "RequestClass/IndieOnlineServices_JsonRpc.h"
 #include "JsonUtilities.h"
 #include "Modules/ModuleManager.h"
 
@@ -113,8 +114,33 @@ void UWebSocketSubSystem::SendChatMessage(const FWebSocketStructure& message) {
 	if (!WebSocket.IsValid()) return;
 	if (!WebSocket->IsConnected()) return;
 
+	const UIndieOnlineCoreSubsystem* core = GetDefault<UIndieOnlineCoreSubsystem>();
+	FJsonRpc RpcObject;
+	FWebSocketParams Params;
+
+	Params.Channel = *message.Channel;
+	Params.MessageData = *message.MessageData;
+	Params.RecieverId = *message.RecieverId;
+	Params.userid = core->GetCurrentUserId();
+
+	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
+	if (!FJsonObjectConverter::UStructToJsonObject(
+		FWebSocketParams::StaticStruct(),
+		&Params,
+		Json,
+		/*CheckFlags=*/0,
+		/*SkipFlags=*/0)) 
+	{
+		UE_LOG(LogTemp, Warning, TEXT("failed to create JsonObject"));
+		return;
+	}
+
+	FString method;
+	UIndieOnlineServices_JsonRpc::GetMethod(method, message);
+	UIndieOnlineServices_JsonRpc::CreateRequestObject(RpcObject, Json, method);
+
 	FString JsonString;
-	if (!FJsonObjectConverter::UStructToJsonObjectString(message, JsonString))
+	if (!FJsonObjectConverter::UStructToJsonObjectString(RpcObject, JsonString))
 	{
 		UE_LOG(LogTemp, Error, TEXT("Failed to serialize FWebSocketStructure to JSON."));
 		return;
