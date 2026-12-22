@@ -22,4 +22,5 @@ public:
 
 private:
 	static FUserInfoStruct ParseJSONObjectToUserInfo(const TSharedPtr<FJsonObject>& DataObject);
+	static FString SerializeJsonValue(const TSharedPtr<FJsonValue>& Value);
 };
