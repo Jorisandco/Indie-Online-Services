@@ -45,7 +45,7 @@ namespace Indie_Online_Services_Back_End.Controllers
         }
 
         //[HttpGet("/ws")]
-        [HttpGet("/ws/{gameid}/{userId:guid}")]
+        [HttpGet("/ws/{gameid}/{userId:guid}")] // create differnt path when Websocket Registration is done
         public async Task Get([FromRoute] string gameid, Guid userId)
         //public async Task Get()
         {

@@ -1,4 +1,5 @@
 #include "RequestClass/IndieOnlineServices_RequestClass.h"
+#include "RequestClass/IndieOnlineServices_JsonRpc.h"
 #include "Http.h"
 #include "Structures/JsonRpc/JsonRpc.h"
 #include "IndieOnlineServicesSettings.h"
@@ -8,13 +9,8 @@ void UIndieOnlineServices_RequestClass::JsonRpcRequest(
 	const TSharedPtr<FJsonObject>& JSONData,
 	const FOnHttpRequestCompleted& OnComplete
 ) {
-	// add package to params here
 	FJsonRpc RpcRequest;
-
-	RpcRequest.Method = *Method;
-	RpcRequest.Params = JSONData;
-	RpcRequest.Id = RequestId++;
-
+	UIndieOnlineServices_JsonRpc::CreateRequestObject(RpcRequest, JSONData, Method);
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest= FHttpModule::Get().CreateRequest();
 	FString JsonString = RpcRequest.ToJsonString();
 
