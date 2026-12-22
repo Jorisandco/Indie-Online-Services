@@ -14,6 +14,8 @@ class UJsonParserFunctions : public UObject
 public:
 	static FAPIDefaultResponseStructure ParseToDefaultResponse(const TSharedPtr<FJsonObject>& InfoObject);
 	static TArray<FUserInfoStruct> ParseToUserDataArrayHandler(const FString& ResponseBody);
+	static FString ValidateJsonRpc(const FString& ResponseBody);
+	static FString TurnJsonObjectToString(const TSharedPtr<FJsonObject>& object);
 
 	UFUNCTION(BlueprintPure, BlueprintCallable, Category = "UserData")
 	static FUserInfoStruct ParseJSONStringToUserInfo(const FString& dataString);

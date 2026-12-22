@@ -8,10 +8,6 @@ void UIndieOnlineServices_RequestClass::JsonRpcRequest(
 	const TSharedPtr<FJsonObject>& JSONData,
 	const FOnHttpRequestCompleted& OnComplete
 ) {
-	FString BaseEndPoint = *GetDefault<UIndieOnlineServicesSettings>()->BackendBaseUrl;
-
-	const FString& RequestEndPoint = FString::Printf(TEXT("%s/rpc"), *BaseEndPoint); // endpoint for json-rpc calls
-
 	// add package to params here
 	FJsonRpc RpcRequest;
 
@@ -22,7 +18,9 @@ void UIndieOnlineServices_RequestClass::JsonRpcRequest(
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest= FHttpModule::Get().CreateRequest();
 	FString JsonString = RpcRequest.ToJsonString();
 
-	const FString& FullUrl = *CreateRequestWithJSON(RequestEndPoint, "POST", HttpRequest, OnComplete, JsonString);
+	UE_LOG(LogTemp, Warning, TEXT("Response: %s"), *JsonString);
+
+	const FString& FullUrl = *CreateRequestWithJSON("rpc", "POST", HttpRequest, OnComplete, JsonString);
 	ExecuteRequest(HttpRequest, OnComplete, FullUrl);
 }
 

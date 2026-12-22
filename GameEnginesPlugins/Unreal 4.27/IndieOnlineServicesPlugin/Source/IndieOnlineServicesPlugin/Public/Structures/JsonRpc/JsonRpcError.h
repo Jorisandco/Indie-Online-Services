@@ -1,10 +1,10 @@
 #pragma once
 
-#include "JsonRpcError.generated.h"
+#include "CoreMinimal.h"
 
-USTRUCT()
 struct FJsonRpcError
 {
-	GENERATED_BODY()
-
+	FString JsonRpc;
+	TSharedPtr<FJsonObject> Result;
+	TOptional<int32> Id;
 };

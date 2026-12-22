@@ -1,10 +1,10 @@
 #pragma once
 
-#include "JsonRpcSuccess.generated.h"
+#include "CoreMinimal.h"
 
-USTRUCT()
 struct FJsonRpcSuccess
 {
-	GENERATED_BODY()
-
+	FString JsonRpc;
+	TSharedPtr<FJsonObject> Result;
+	TOptional<int32> Id;
 };
