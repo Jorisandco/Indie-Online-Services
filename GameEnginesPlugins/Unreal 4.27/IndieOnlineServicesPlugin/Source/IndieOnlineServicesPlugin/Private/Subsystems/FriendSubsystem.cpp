@@ -1,11 +1,7 @@
 #include "Subsystems/FriendSubsystem.h"
-#include "Subsystems/IndieOnlineCoreSubsystem.h"
 #include "Dom/JsonObject.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
 #include "JsonObjectConverter.h"
 #include "IndieOnlineServicesSettings.h"
-#include "GenericPlatform/GenericPlatformHttp.h"
 #include "Structures/JsonRpc/Params/DefaultParams.h"
 #include "Structures/JsonRpc/Params/SendFriendRequestParams.h"
 #include "Structures/JsonRpc/Params/AcceptFriendRequestParams.h"
@@ -117,7 +113,7 @@ void UFriendSubsystem::SendFriendRequest(const FString& newFriendId) {
 
 	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
 	if (!FJsonObjectConverter::UStructToJsonObject(
-		FDefaultParams::StaticStruct(),
+		FSendFriendRequestParams::StaticStruct(),
 		&Params,
 		Json,
 		/*CheckFlags=*/0,
@@ -162,7 +158,7 @@ void UFriendSubsystem::FriendRequestAction(const bool accept, const FString& Fri
 
 		TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
 		if (!FJsonObjectConverter::UStructToJsonObject(
-			FDefaultParams::StaticStruct(),
+			FAcceptFriendRequestParams::StaticStruct(),
 			&Params,
 			Json,
 			/*CheckFlags=*/0,
@@ -248,7 +244,7 @@ void UFriendSubsystem::SearchUsers(const FString& SearchString) {
 
 	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
 	if (!FJsonObjectConverter::UStructToJsonObject(
-		FDefaultParams::StaticStruct(),
+		FSearchUsersParams::StaticStruct(),
 		&Params,
 		Json,
 		/*CheckFlags=*/0,
