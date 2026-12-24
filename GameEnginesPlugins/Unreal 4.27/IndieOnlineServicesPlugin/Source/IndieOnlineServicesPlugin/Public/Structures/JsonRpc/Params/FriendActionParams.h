@@ -20,8 +20,8 @@ struct FFriendActionParams
 	FString ToJsonString(bool bPretty = false) const
 	{
 		TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
-		Root->SetStringField(TEXT("jsonrpc"), userid);
-		Root->SetStringField(TEXT("method"), gameid);
+		Root->SetStringField(TEXT("gameid"), gameid);
+		Root->SetStringField(TEXT("userid"), userid);
 		Root->SetStringField(TEXT("friend"), OtherUser);
 
 		FString Output;

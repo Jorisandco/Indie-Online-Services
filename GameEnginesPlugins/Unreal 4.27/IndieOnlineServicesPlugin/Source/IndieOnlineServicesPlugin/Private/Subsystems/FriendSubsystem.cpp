@@ -239,7 +239,7 @@ void UFriendSubsystem::SearchUsers(const FString& SearchString) {
 	FSearchUsersParams Params;
 	Params.gameid = GameID;
 	Params.userid = UserId;
-	Params.searchusersparams = *SearchString;
+	Params.displayname = *SearchString;
 	FString ParamsJson;
 
 	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
@@ -257,7 +257,7 @@ void UFriendSubsystem::SearchUsers(const FString& SearchString) {
 	FOnHttpRequestCompleted Callback;
 	Callback.BindUObject(SubSystemHandlers, &UFriendsSubSystemHandlers::SearchUsersResponseHandler);
 
-	Helper->JsonRpcRequest("Friends.SendRequest", Json, Callback);
+	Helper->JsonRpcRequest("Users.GetUser", Json, Callback);
 }
 
 void UFriendSubsystem::BlockAction(const bool blocking, const FString & FriendId) {

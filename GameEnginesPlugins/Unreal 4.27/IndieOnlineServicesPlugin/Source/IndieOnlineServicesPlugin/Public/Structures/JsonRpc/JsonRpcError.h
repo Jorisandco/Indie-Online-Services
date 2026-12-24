@@ -9,6 +9,6 @@ struct FJsonRpcError
 	GENERATED_BODY()
 
 	FString JsonRpc;
-	TSharedPtr<FJsonObject> Result;
+	TSharedPtr<FJsonObject> Error;
 	TOptional<int32> Id;
 };

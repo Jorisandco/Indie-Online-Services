@@ -15,5 +15,5 @@ struct FSearchUsersParams
 	FString userid;
 
 	UPROPERTY(BlueprintReadWrite, Category = "RpcRequest | Params")
-	FString searchusersparams;
+	FString displayname;
 };

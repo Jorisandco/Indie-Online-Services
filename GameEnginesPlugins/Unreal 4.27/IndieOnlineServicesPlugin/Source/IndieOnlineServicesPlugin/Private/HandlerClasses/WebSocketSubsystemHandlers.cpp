@@ -75,13 +75,14 @@ void UWebSocketSubSystemHandlers::BroadCastMessage(const FString& MessageString)
 		return;
 	}
 
-	FString Params = UJsonParserFunctions::ValidateJsonRpc(*MessageString);
-	if (Params == FString()) {
+	FString rpc;
+	bool IsValidRpc = UJsonParserFunctions::ValidateJsonRpc(*MessageString, rpc);
+	if (!IsValidRpc) {
 		UE_LOG(LogTemp, Warning, TEXT("Failed to validate Websocket JsonRpc: %s"), *MessageString);
 		return;
 	}
 
-	const TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(*Params);
+	const TSharedPtr<FJsonObject> MessageValues = UCommonHandlerFunctionLibrary::ValidateJSONString(*rpc);
 	if (!MessageValues.IsValid())
 	{
 		return;

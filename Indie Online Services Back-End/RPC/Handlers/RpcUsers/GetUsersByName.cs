@@ -33,6 +33,7 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.RpcUsers
 
             List<GetUsersReturnModel> foundUsers = await context.users
                 .Where(u => u.display_name.Contains(Params.DisplayName) || u.display_name == Params.DisplayName) // or == searchName for exact match
+                .AsNoTracking()
                 .Select(u => new GetUsersReturnModel(u.user_id, u.display_name, u.is_online))
                 .ToListAsync();
 

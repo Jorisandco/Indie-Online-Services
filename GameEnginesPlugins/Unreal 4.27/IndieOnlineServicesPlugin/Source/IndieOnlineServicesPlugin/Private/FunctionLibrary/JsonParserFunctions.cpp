@@ -62,35 +62,41 @@ FString UJsonParserFunctions::SerializeJsonValue(const TSharedPtr<FJsonValue>& V
 	}
 }
 
-FString UJsonParserFunctions::ValidateJsonRpc(const FString& ResponseBody) {
+bool UJsonParserFunctions::ValidateJsonRpc(const FString& ResponseBody, FString& Params) {
 	TSharedPtr<FJsonObject> JsonRpc = UCommonHandlerFunctionLibrary::ValidateJSONString(ResponseBody);
 	const TSharedPtr<FJsonObject>* ResultObject = nullptr;
 
 	if (!JsonRpc.IsValid())
 	{
-		return FString();
+		return false;
 	}
 
 	TSharedPtr<FJsonValue> ResultValue = JsonRpc->TryGetField(TEXT("result"));
 	if (ResultValue.IsValid() && ResultValue->Type != EJson::Null && ResultValue->Type != EJson::None)
 	{
-		FString OutputString = SerializeJsonValue(ResultValue);
-		UE_LOG(LogTemp, Display, TEXT("conversion: %s"), *OutputString);
-		return OutputString;
+		Params = SerializeJsonValue(ResultValue);
+		UE_LOG(LogTemp, Display, TEXT("conversion: %s"), *Params);
+		return true;
 	}
 
-	const TSharedPtr<FJsonObject>* ErrorObject = nullptr;
-	if (JsonRpc->TryGetObjectField(TEXT("error"), ResultObject) && ResultObject && ResultObject->IsValid())
+	TSharedPtr<FJsonValue> ErrorObject = JsonRpc->TryGetField(TEXT("error"));
+	if (ErrorObject.IsValid() && ErrorObject->Type != EJson::Null && ErrorObject->Type != EJson::None)
 	{
-		FJsonRpcError Payload;
-		if (FJsonObjectConverter::JsonObjectToUStruct(ResultObject->ToSharedRef(), &Payload, 0, 0))
-		{
-			FString ErrorString = SerializeJsonValue(ResultValue);
-			UE_LOG(LogTemp, Warning, TEXT("Something Went Wrong During Request %s"), *ErrorString);
-		}
+			Params = SerializeJsonValue(ErrorObject);
+			UE_LOG(LogTemp, Warning, TEXT("Something Went Wrong During Request %s"), *Params);
 	}
 
-	return FString();
+	return false;
+}
+
+FErrorParams UJsonParserFunctions::GetErrorObjectFromString(const FString& JsonString) {
+	TSharedPtr<FJsonObject> ErrorObject = UCommonHandlerFunctionLibrary::ValidateJSONString(JsonString);
+	FErrorParams error;
+
+	ErrorObject->TryGetNumberField("code", error.Code);
+	ErrorObject->TryGetStringField("error", error.Message);
+
+	return error;
 }
 
 FString UJsonParserFunctions::TurnJsonObjectToString(const TSharedPtr<FJsonObject>& object)

@@ -101,17 +101,20 @@ void UFriendsSubSystemHandlers::ValidateDefaultResponse(bool bSuccess,const FStr
 		return;
 	}
 
-	FString Params = UJsonParserFunctions::ValidateJsonRpc(*ResponseBody);
-	if (Params == FString()) {
-		UE_LOG(LogTemp, Warning, TEXT("Failed to validate JsonRpc"));
+	FString rpc;
+	bool IsValidRpc = UJsonParserFunctions::ValidateJsonRpc(*ResponseBody, rpc);
+	if (!IsValidRpc) {
+		FErrorParams error = UJsonParserFunctions::GetErrorObjectFromString(rpc);
+
+		UE_LOG(LogTemp, Warning, TEXT("Failed to validate JsonRpc: %s"), *error.Message);
 		if (BroadcastResult)
 		{
-			BroadcastResult(false, "Failed to Parse Response");
+			BroadcastResult(false, *error.Message);
 		}
 		return;
 	}
 
-	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*Params);
+	TSharedPtr<FJsonObject> Json = UCommonHandlerFunctionLibrary::ValidateJSONString(*rpc);
 
 	if (Json.IsValid())
 	{
@@ -156,9 +159,10 @@ void UFriendsSubSystemHandlers::ValidateUserArrayDataResponse(bool bSuccess, con
 		return;
 	}
 
-	FString Params = UJsonParserFunctions::ValidateJsonRpc(*ResponseBody);
-	if (Params == FString()) {
-		UE_LOG(LogTemp, Warning, TEXT("Failed to validate JsonRpc"));
+	FString rpc;
+	bool ValidJsonRpc = UJsonParserFunctions::ValidateJsonRpc(*ResponseBody, rpc);
+	if (!ValidJsonRpc) {
+		UE_LOG(LogTemp, Warning, TEXT("Failed to validate JsonRpc: %s"), *rpc);
 		if (BroadcastResult)
 		{
 			BroadcastResult(false, UserDataArray);
@@ -166,7 +170,7 @@ void UFriendsSubSystemHandlers::ValidateUserArrayDataResponse(bool bSuccess, con
 		return;
 	}
 
-	UserDataArray = UJsonParserFunctions::ParseToUserDataArrayHandler(*Params);
+	UserDataArray = UJsonParserFunctions::ParseToUserDataArrayHandler(*rpc);
 
 	if (UserDataArray.Num() == 0)
 	{
