@@ -7,7 +7,7 @@ using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-namespace Indie_Online_Services_Back_End.RPC.Handlers.Friends
+namespace Indie_Online_Services_Back_End.RPC.Handlers.RpcFriends
 {
     [RpcMethod("Friends.Delete")]
     public class DeleteFriend(SettingsLoader settingsLoader, IndieOnlineServicesContext context) : IRPCHandler

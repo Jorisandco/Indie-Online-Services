@@ -8,7 +8,7 @@ using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-namespace Indie_Online_Services_Back_End.RPC.Handlers.Friends
+namespace Indie_Online_Services_Back_End.RPC.Handlers.RpcFriends
 {
     [RpcMethod("Friends.SendRequest")]
     public class SendFriendRequest(SettingsLoader settingsLoader, IndieOnlineServicesContext context, ILogger<GetFriendsList> _logger, IServiceScopeFactory scopeFactory, RpcMethods RPC) : IRPCHandler

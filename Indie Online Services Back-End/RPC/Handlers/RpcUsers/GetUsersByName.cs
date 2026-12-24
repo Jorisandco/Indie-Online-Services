@@ -1,15 +1,13 @@
 ﻿using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Classes.RequestsValidation;
 using Indie_Online_Services_Back_End.Database;
-using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModels;
-using Indie_Online_Services_Back_End.RequestModels.FriendsController;
 using Indie_Online_Services_Back_End.RequestModels.UserController;
 using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-namespace Indie_Online_Services_Back_End.RPC.Handlers.Users
+namespace Indie_Online_Services_Back_End.RPC.Handlers.RpcUsers
 {
     [RpcMethod("Users.GetUser")]
     public class GetUsersByName(SettingsLoader settingsLoader, IndieOnlineServicesContext context) : IRPCHandler

@@ -8,10 +8,10 @@ using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-namespace Indie_Online_Services_Back_End.RPC.Handlers.Friends
+namespace Indie_Online_Services_Back_End.RPC.Handlers.RpcFriends
 {
-    [RpcMethod("Friends.GetRequests")]
-    public class GetFriendRequests(SettingsLoader settingsLoader, IndieOnlineServicesContext context, ILogger<GetFriendsList> _logger) : IRPCHandler
+    [RpcMethod("Friends.Get")]
+    public class GetFriendsList(SettingsLoader settingsLoader, IndieOnlineServicesContext context, ILogger<GetFriendsList> _logger) : IRPCHandler
     {
         public async Task<JsonRpcResponse?> Handle(JsonRpcRequest request, CancellationToken ct = default)
         {
@@ -28,23 +28,23 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Friends
             }
 
             ValidationReturn DefaultCheck = await ControllerValidation.DefaultFriendValidation(settingsLoader, Params.GameId, context, Params.UserId);
-            if (!DefaultCheck.Success) return new JsonRpcResponse() { Id = request.Id, Error = new JsonRpcError(RpcErrorCodes.InvalidRequest, DefaultCheck.Message) };
+            if (!DefaultCheck.Success) throw new Exception(DefaultCheck.Message);
 
             // get id's of friends
-            List<Guid> friendRequests = await context.friends
-                .Where(f => (f.AddresseeId == Params.UserId) && f.Status == FriendshipStatus.pending)
+            List<Guid> friendIdList = await context.friends
+                .Where(f => (f.AddresseeId == Params.UserId || f.RequesterId == Params.UserId) && f.Status == FriendshipStatus.accepted)
                 .AsNoTracking()
                 .Select(f => f.RequesterId == Params.UserId ? f.AddresseeId : f.RequesterId)
                 .ToListAsync();
 
             // find them in the user table 
             List<FriendsListItemReturnModel> friends = await context.users
-                .Where(u => friendRequests.Contains(u.user_id))
+                .Where(u => friendIdList.Contains(u.user_id))
                 .AsNoTracking()
                 .Select(u => new FriendsListItemReturnModel(u.user_id, u.display_name, u.is_online))
                 .ToListAsync();
 
-            _logger.LogInformation($"Friend Requests send to {Params.UserId} Successfully");
+            _logger.LogInformation($"FriendList send to {Params.UserId} Successfully");
 
             JsonRpcResponse Response = new() { Id = request.Id, Result = friends };
 
