@@ -9,7 +9,7 @@ using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
-namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
+namespace Indie_Online_Services_Back_End.RPC.Handlers.Users
 {
     [RpcMethod("Users.GetUser")]
     public class GetUsersByName(SettingsLoader settingsLoader, IndieOnlineServicesContext context) : IRPCHandler

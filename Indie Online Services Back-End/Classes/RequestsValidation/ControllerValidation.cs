@@ -1,5 +1,5 @@
 ﻿using Indie_Online_Services_Back_End.Database;
-using Indie_Online_Services_Back_End.Models;
+using Indie_Online_Services_Back_End.DatabaseModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace Indie_Online_Services_Back_End.Classes.RequestsValidation

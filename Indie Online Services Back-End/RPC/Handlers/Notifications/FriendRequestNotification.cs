@@ -6,7 +6,7 @@ using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
 using Indie_Online_Services_Back_End.WebSocketStructure.websocketModel;
 using System.Text.Json;
 
-namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
+namespace Indie_Online_Services_Back_End.RPC.Handlers.Notifications
 {
     [RpcMethod("Notifications.FriendRequest")]
     public class FriendRequestNotification(WebsocketClass webclass) : IRPCHandler

@@ -2,7 +2,7 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Indie_Online_Services_Back_End.Models
+namespace Indie_Online_Services_Back_End.DatabaseModels
 {
     public class Users
     {

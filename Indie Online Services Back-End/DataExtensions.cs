@@ -1,6 +1,5 @@
 ﻿using Indie_Online_Services_Back_End.Classes;
 using Indie_Online_Services_Back_End.Database;
-using Indie_Online_Services_Back_End.Models;
 using Indie_Online_Services_Back_End.RequestModels;
 using Indie_Online_Services_Back_End.RPC;
 using System.Reflection;
@@ -8,6 +7,7 @@ using Indie_Online_Services_Back_End.RPC.Interfaces;
 using Indie_Online_Services_Back_End.Settings;
 using Indie_Online_Services_Back_End.WebSocketStructure;
 using Microsoft.EntityFrameworkCore;
+using Indie_Online_Services_Back_End.DatabaseModels;
 
 namespace Indie_Online_Services_Back_End
 {

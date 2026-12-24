@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Indie_Online_Services_Back_End.Models
+namespace Indie_Online_Services_Back_End.DatabaseModels
 {
     public enum FriendshipStatus
     {
