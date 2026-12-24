@@ -20,7 +20,7 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            AcceptFriendRequestModelRoute? Params = paramsElement.Deserialize<AcceptFriendRequestModelRoute>();
+            AcceptFriendRequestModelRoute? Params = paramsElement.Deserialize<AcceptFriendRequestModelRoute>(JsonRpcOption.Options);
 
             if (Params is null)
             {

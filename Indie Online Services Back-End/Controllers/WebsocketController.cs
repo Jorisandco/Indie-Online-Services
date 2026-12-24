@@ -46,7 +46,7 @@ namespace Indie_Online_Services_Back_End.Controllers
 
         //[HttpGet("/ws")]
         [HttpGet("/ws/{gameid}/{userId:guid}")] // create differnt path when Websocket Registration is done
-        public async Task Get([FromRoute] string gameid, Guid userId)
+        public async Task Get(CancellationToken Token, [FromRoute] string gameid, Guid userId)
         //public async Task Get()
         {
             if (!_settingsLoader.TryGetGameSettings(gameid, out GameSpecificSettings settings))
@@ -97,11 +97,9 @@ namespace Indie_Online_Services_Back_End.Controllers
                 ConnectionHandling.Release();
             }
 
-
             try
             {
-                CancellationToken ct = HttpContext.RequestAborted;
-                WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+                WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), Token);
 
                 while (!result.CloseStatus.HasValue && result.MessageType != WebSocketMessageType.Close)
                 {
@@ -124,7 +122,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                                     throw new InvalidOperationException("WebSocket message exceeded maximum allowed size.");
                                 }
 
-                                result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+                                result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), Token);
                                 ms.Write(buffer, 0, result.Count);
                             }
 
@@ -145,6 +143,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                         try
                         {
                             JsonRpcRequest? RPCMessage = JsonSerializer.Deserialize<JsonRpcRequest>(fullText);
+                            _logger.LogWarning(fullText);
 
                             if (RPCMessage is null) throw new Exception("Invalid RPC message");
 
@@ -156,11 +155,11 @@ namespace Indie_Online_Services_Back_End.Controllers
                             if (HandleMessage is null) throw new Exception("Invalid RPC method");
 
                             RPCDelegate Handle = HandleMessage.Handle;
-                            await Handle(RPCMessage, ct);
+                            await Handle(RPCMessage, Token);
                         }
                         catch (JsonException)
                         {
-                            //await SendRpcErrorAsync(webSocket, id: null, code: -32700, message: "Parse error", cancellationToken);
+                            await webclass.SendRpcErrorAsync(webSocket, RpcErrorCodes.ParseError, "Parse error", Token);
                         }
                         catch (Exception ex)
                         {
@@ -172,7 +171,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                         }
                     }
 
-                    result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+                    result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), Token);
                 }
 
                 if (webSocket.State == WebSocketState.CloseReceived)

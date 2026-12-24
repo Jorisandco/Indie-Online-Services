@@ -102,6 +102,13 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
+        public async Task SendRpcErrorAsync(WebSocket User, int code, string message, CancellationToken Token)
+        {
+
+
+            SendRawJsonAsync(User,, Token);
+        }
+
         public async Task SendRawJsonAsync(WebSocket socket, string json, CancellationToken ct)
         {
             if (socket.State != WebSocketState.Open) return;

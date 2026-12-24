@@ -45,7 +45,7 @@ namespace Indie_Online_Services_Back_End.RequestModels
 	public sealed record ChatMessageReceivedParams(
 		string Channel,
 		Guid SenderId,
-		string SenderName,
+		Guid recieverId,
 		string Message
 	);
 

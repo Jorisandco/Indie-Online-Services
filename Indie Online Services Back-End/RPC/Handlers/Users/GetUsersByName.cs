@@ -21,7 +21,7 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            GetUsersRequestModelRoute? Params = paramsElement.Deserialize<GetUsersRequestModelRoute>();
+            GetUsersRequestModelRoute? Params = paramsElement.Deserialize<GetUsersRequestModelRoute>(JsonRpcOption.Options);
 
             if (Params is null)
             {

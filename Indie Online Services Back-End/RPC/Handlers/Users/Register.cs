@@ -20,7 +20,7 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            RegisterRequestModel? Params = paramsElement.Deserialize<RegisterRequestModel>();
+            RegisterRequestModel? Params = paramsElement.Deserialize<RegisterRequestModel>(JsonRpcOption.Options);
 
             if (Params is null)
             {

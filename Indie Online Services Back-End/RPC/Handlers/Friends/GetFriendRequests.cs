@@ -20,7 +20,7 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            FriendsListItemRequestModel? Params = paramsElement.Deserialize<FriendsListItemRequestModel>();
+            FriendsListItemRequestModel? Params = paramsElement.Deserialize<FriendsListItemRequestModel>(JsonRpcOption.Options);
 
             if (Params is null)
             {

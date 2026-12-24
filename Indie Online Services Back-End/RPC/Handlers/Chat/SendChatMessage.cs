@@ -17,7 +17,7 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            ChatMessageReceivedParams? Params = paramsElement.Deserialize<ChatMessageReceivedParams>();
+            ChatMessageReceivedParams? Params = paramsElement.Deserialize<ChatMessageReceivedParams>(JsonRpcOption.Options);
 
             if(Params is null)
             {

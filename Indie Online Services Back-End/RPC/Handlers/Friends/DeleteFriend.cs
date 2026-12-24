@@ -19,7 +19,7 @@ namespace Indie_Online_Services_Back_End.RPC.Handlers.Chat
                 throw new JsonException("Missing or invalid params object.");
             }
 
-            DeleteFriendRequestModel? Params = paramsElement.Deserialize<DeleteFriendRequestModel>();
+            DeleteFriendRequestModel? Params = paramsElement.Deserialize<DeleteFriendRequestModel>(JsonRpcOption.Options);
 
             if (Params is null)
             {
