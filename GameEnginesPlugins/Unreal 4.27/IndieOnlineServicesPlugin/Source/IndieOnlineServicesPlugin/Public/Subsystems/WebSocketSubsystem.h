@@ -6,6 +6,8 @@
 #include "IWebSocket.h"
 #include "Structures/WebSocketStructure.h"
 #include "FunctionLibrary/CommonHandlerFunctionLibrary.h"
+#include "Enums/WebSocketChannels.h"
+#include "Enums/WebSocketFunction.h"
 #include "HandlerClasses/WebSocketSubSystemHandlers.h"
 #include "WebSocketSubsystem.generated.h"
 
@@ -26,7 +28,7 @@ public:
 	void Disconnect();
 
 	UFUNCTION(BlueprintCallable, Category = "Websockets | Connection")
-	void SendChatMessage(const FWebSocketStructure& message);
+	void SendChatMessage(const EWebSocketChannels Channel, const EWebSocketFunction Functionality,const FString& Message, const FString& ReceiverId);
 
 	//delegates 
 	UPROPERTY(BlueprintAssignable, Category = "Websockets | Messages")

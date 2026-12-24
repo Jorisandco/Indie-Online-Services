@@ -8,8 +8,12 @@ struct FWebSocketParams
 {
 	GENERATED_BODY()
 
+	UPROPERTY()
 	FString Channel;
+	UPROPERTY()
 	FString RecieverId;
-	FString userid;
-	FString MessageData;
+	UPROPERTY()
+	FString SenderId;
+	UPROPERTY()
+	FString Message;
 };

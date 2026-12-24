@@ -5,7 +5,7 @@
 #include "Interfaces/IHttpRequest.h"
 #include "Structures/JsonRpc/JsonRpc.h"
 #include "Interfaces/IHttpResponse.h"
-#include "Structures/WebSocketStructure.h"
+#include "Enums/WebSocketFunction.h"
 #include "Templates/SharedPointer.h"
 #include "Containers/UnrealString.h"
 #include "IndieOnlineServices_JsonRpc.generated.h"
@@ -16,7 +16,7 @@ class UIndieOnlineServices_JsonRpc : public UObject
     GENERATED_BODY()
 public:
     static void CreateRequestObject(FJsonRpc& Object, const TSharedPtr<FJsonObject>& JSONData, const FString& RpcMethod);
-    static void GetMethod(FString& method, const FWebSocketStructure& message);
+    static void GetMethod(FString& method, const EWebSocketFunction& Function);
 private:
     static int32 RequestId;
 };

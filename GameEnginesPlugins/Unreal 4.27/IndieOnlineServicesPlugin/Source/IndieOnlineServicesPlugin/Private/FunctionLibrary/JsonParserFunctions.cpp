@@ -85,7 +85,8 @@ FString UJsonParserFunctions::ValidateJsonRpc(const FString& ResponseBody) {
 		FJsonRpcError Payload;
 		if (FJsonObjectConverter::JsonObjectToUStruct(ResultObject->ToSharedRef(), &Payload, 0, 0))
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Something Went Wrong During Request"));
+			FString ErrorString = SerializeJsonValue(ResultValue);
+			UE_LOG(LogTemp, Warning, TEXT("Something Went Wrong During Request %s"), *ErrorString);
 		}
 	}
 

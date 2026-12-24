@@ -110,18 +110,19 @@ void UWebSocketSubSystem::Disconnect() {
 	WebSocket.Reset();
 }
 
-void UWebSocketSubSystem::SendChatMessage(const FWebSocketStructure& message) {
+void UWebSocketSubSystem::SendChatMessage(const EWebSocketChannels Channel, const EWebSocketFunction Functionality, const FString& Message, const FString& ReceiverId) {
 	if (!WebSocket.IsValid()) return;
 	if (!WebSocket->IsConnected()) return;
 
 	const UIndieOnlineCoreSubsystem* core = GetDefault<UIndieOnlineCoreSubsystem>();
 	FJsonRpc RpcObject;
 	FWebSocketParams Params;
+	FString method;
 
-	Params.Channel = *message.Channel;
-	Params.MessageData = *message.MessageData;
-	Params.RecieverId = *message.RecieverId;
-	Params.userid = core->GetCurrentUserId();
+	Params.Channel = SubSystemHandlers->GetChannel(Channel);
+	Params.Message = *Message;
+	Params.RecieverId = *ReceiverId;
+	Params.SenderId = core->GetCurrentUserId();
 
 	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
 	if (!FJsonObjectConverter::UStructToJsonObject(
@@ -129,22 +130,23 @@ void UWebSocketSubSystem::SendChatMessage(const FWebSocketStructure& message) {
 		&Params,
 		Json,
 		/*CheckFlags=*/0,
-		/*SkipFlags=*/0)) 
+		/*SkipFlags=*/0))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("failed to create JsonObject"));
 		return;
 	}
 
-	FString method;
-	UIndieOnlineServices_JsonRpc::GetMethod(method, message);
+	UIndieOnlineServices_JsonRpc::GetMethod(method, Functionality);
 	UIndieOnlineServices_JsonRpc::CreateRequestObject(RpcObject, Json, method);
 
-	FString JsonString;
-	if (!FJsonObjectConverter::UStructToJsonObjectString(RpcObject, JsonString))
+	const FString JsonString = RpcObject.ToJsonString(/*bPretty=*/false);
+	if (JsonString.IsEmpty())
 	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to serialize FWebSocketStructure to JSON."));
+		UE_LOG(LogTemp, Error, TEXT("Failed to serialize FJsonRpc to JSON."));
 		return;
 	}
+
+	UE_LOG(LogTemp, Display, TEXT("Object: %s"), *JsonString);
 
 	WebSocket->Send(JsonString);
 }

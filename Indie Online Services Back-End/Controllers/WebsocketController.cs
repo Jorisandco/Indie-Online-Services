@@ -159,7 +159,7 @@ namespace Indie_Online_Services_Back_End.Controllers
                         }
                         catch (JsonException)
                         {
-                            await webclass.SendRpcErrorAsync(webSocket, RpcErrorCodes.ParseError, "Parse error", Token);
+                            await webclass.SendRpcErrorAsync(webSocket, RpcErrorCodes.ParseError, "Parse error", null, Token);
                         }
                         catch (Exception ex)
                         {

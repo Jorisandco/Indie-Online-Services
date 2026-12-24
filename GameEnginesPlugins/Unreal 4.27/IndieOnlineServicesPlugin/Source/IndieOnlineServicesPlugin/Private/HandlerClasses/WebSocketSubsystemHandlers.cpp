@@ -77,7 +77,7 @@ void UWebSocketSubSystemHandlers::BroadCastMessage(const FString& MessageString)
 
 	FString Params = UJsonParserFunctions::ValidateJsonRpc(*MessageString);
 	if (Params == FString()) {
-		UE_LOG(LogTemp, Warning, TEXT("Failed to validate Websocket JsonRpc"));
+		UE_LOG(LogTemp, Warning, TEXT("Failed to validate Websocket JsonRpc: %s"), *MessageString);
 		return;
 	}
 
@@ -88,7 +88,7 @@ void UWebSocketSubSystemHandlers::BroadCastMessage(const FString& MessageString)
 	}
 
 	FWebSocketStructure Message;
-	MessageValues->TryGetStringField(TEXT("MessageData"), Message.MessageData);
+	MessageValues->TryGetStringField(TEXT("Message"), Message.MessageData);
 
 	int32 RawType = 0;
 
@@ -99,4 +99,20 @@ void UWebSocketSubSystemHandlers::BroadCastMessage(const FString& MessageString)
 	}
 
 	OwnerSubsystem->OnMessage.Broadcast(Message);
+}
+
+FString UWebSocketSubSystemHandlers::GetChannel(const EWebSocketChannels& Channel) {
+	switch (Channel)
+	{
+	case EWebSocketChannels::All:
+		return "all";
+	case EWebSocketChannels::Team:
+		return "team";
+	case EWebSocketChannels::Party:
+		return "party";
+	case EWebSocketChannels::DirectMessage:
+		return "directmessage";
+	default:
+		return "all";
+	}
 }

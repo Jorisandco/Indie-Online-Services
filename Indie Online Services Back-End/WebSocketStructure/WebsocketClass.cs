@@ -1,7 +1,10 @@
-﻿using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
+﻿using Indie_Online_Services_Back_End.RequestModels;
+using Indie_Online_Services_Back_End.RPC;
+using Indie_Online_Services_Back_End.WebSocketStructure.Enums;
 using Indie_Online_Services_Back_End.WebSocketStructure.websocketModel;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
 
 namespace Indie_Online_Services_Back_End.WebSocketStructure
 {
@@ -102,11 +105,12 @@ namespace Indie_Online_Services_Back_End.WebSocketStructure
             }
         }
 
-        public async Task SendRpcErrorAsync(WebSocket User, int code, string message, CancellationToken Token)
+        public async Task SendRpcErrorAsync(WebSocket User, int code, string message, JsonElement? id ,CancellationToken Token)
         {
+            JsonRpcResponse response = new() { Error = new(code, message), Id = id };
+            string JsonString = JsonSerializer.Serialize(response, JsonRpcOption.Options);
 
-
-            SendRawJsonAsync(User,, Token);
+            await SendRawJsonAsync(User, JsonString, Token);
         }
 
         public async Task SendRawJsonAsync(WebSocket socket, string json, CancellationToken ct)

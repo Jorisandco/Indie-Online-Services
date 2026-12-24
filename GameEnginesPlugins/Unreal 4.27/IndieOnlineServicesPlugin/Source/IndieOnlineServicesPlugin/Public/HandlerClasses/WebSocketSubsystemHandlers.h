@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
+#include "Enums/WebSocketChannels.h"
 #include "WebSocketSubSystemHandlers.generated.h"
 
 class UWebSocketSubSystem;
@@ -20,6 +21,7 @@ public:
 	void HandleConnectionError(const FString& Error);
 	void HandleClosed(int32 StatusCode, const FString& Reason, bool bWasClean);
 	void DisconnectFromServer();
+	FString GetChannel(const EWebSocketChannels& Channel);
 
 private:
 	UPROPERTY()
