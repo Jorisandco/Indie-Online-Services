@@ -1,0 +1,56 @@
+Table users [headercolor: #175e7a] {
+	user_id uuid [ not null ]
+	display_name text [ not null ]
+	password text [ not null ]
+	is_online boolean [ not null ]
+
+	indexes {
+		user_id [ pk, name: 'PK_users' ]
+		display_name [ unique, name: 'IX_users_display_name' ]
+	}
+}
+
+Table friends [headercolor: #175e7a] {
+	RequesterId uuid [ not null ]
+	AddresseeId uuid [ not null ]
+	Status integer [ not null, note: 'C# enum FriendshipStatus: 0 = pending, 1 = accepted, 2 = Blocked' ]
+
+	indexes {
+		(RequesterId, AddresseeId) [ pk, name: 'PK_friends' ]
+		(AddresseeId, Status) [ name: 'IX_friends_AddresseeId_Status' ]
+	}
+
+	checks {
+		`"RequesterId" <> "AddresseeId"` [ name: 'CK_Friendship_NotSelf' ]
+	}
+}
+
+Table has_blocked [headercolor: #175e7a] {
+	UserId uuid [ not null ]
+	BlockedId uuid [ not null ]
+
+	indexes {
+		(UserId, BlockedId) [ pk, name: 'PK_has_blocked' ]
+		(BlockedId, UserId) [ name: 'IX_has_blocked_BlockedId_UserId' ]
+	}
+
+	checks {
+		`"BlockedId" <> "UserId"` [ name: 'CK_Blocked_NotSelf' ]
+	}
+}
+
+Ref FK_has_blocked_users_BlockedId {
+	has_blocked.BlockedId > users.user_id [ delete: cascade, update: no action ]
+}
+
+Ref FK_has_blocked_users_UserId {
+	has_blocked.UserId > users.user_id [ delete: cascade, update: no action ]
+}
+
+Ref FK_friends_users_RequesterId {
+	friends.RequesterId > users.user_id [ delete: cascade, update: no action ]
+}
+
+Ref FK_friends_users_AddresseeId {
+	friends.AddresseeId > users.user_id [ delete: cascade, update: no action ]
+}
