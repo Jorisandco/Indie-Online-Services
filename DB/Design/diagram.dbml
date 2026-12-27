@@ -40,7 +40,7 @@ Table organization_members [headercolor: #175e7a] {
 	created_at timestamptz [ not null, default: `now()` ]
 
 	indexes {
-		(organization_id, dev_user_id) [ pk, name: 'PK_organization_members' ]
+		(organization_id, dev_user_id) [ pk, name: 'PK_organization_members_ON_organization_id_dev_user_id' ]
 		dev_user_id [ name: 'IX_organization_members_ON_dev_user_id' ]
 	}
 }
@@ -100,7 +100,7 @@ Table friends [headercolor: #175e7a] {
 	created_at timestamptz [ not null, default: `now()` ]
 
 	indexes {
-		(requester_id, addressee_id) [ pk, name: 'PK_friends' ]
+		(requester_id, addressee_id) [ pk, name: 'PK_friends_ON_requester_id_addressee_id' ]
 		(`least(requester_id, addressee_id)`, `greatest(requester_id, addressee_id)`) [ unique, name: 'IX_friends_ON_friends_pair' ]
 		(addressee_id, status) [ name: 'IX_friends_ON_addressee_id_status' ]
 	}
@@ -117,7 +117,7 @@ Table blocks [headercolor: #175e7a] {
 	created_at timestamptz [ not null, default: `now()` ]
 
 	indexes {
-		(user_id, blocked_id) [ pk, name: 'PK_blocks' ]
+		(user_id, blocked_id) [ pk, name: 'PK_blocks_ON_user_id_blocked_id' ]
 		blocked_id [ name: 'IX_blocks_ON_blocked_id' ]
 	}
 
